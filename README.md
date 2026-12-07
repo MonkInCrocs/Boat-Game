@@ -1,4 +1,4 @@
-# Boat Game — 3D Sailing Simulator (Unity URP)
+# Boat Game
 
 A 3D sailing game built in Unity (Universal Render Pipeline) featuring a rigged J/24 sailboat, Gerstner-style wave buoyancy, tidal currents, dynamic wind gusts, telltales, a 6-mark navigation course, hull health & scoring, and a nautical HUD with a compass and minimap.
 
