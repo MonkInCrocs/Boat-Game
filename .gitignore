@@ -1,0 +1,41 @@
+# Unity generated folders
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+
+# Memory captures & Asset Store cache
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+Assets/AssetStoreTools*
+
+# IDE & project files
+.vscode/
+.idea/
+.vs/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Crash logs & OS files
+sysinfo.txt
+*.apk
+*.aab
+*.unitypackage
+.DS_Store
+Thumbs.db
