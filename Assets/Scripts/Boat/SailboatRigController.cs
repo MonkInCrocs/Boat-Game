@@ -12,9 +12,13 @@ namespace BoatGame.Boat
 
         private Transform _hullRoot;
         private Transform _rudderBone;
+        private Transform _rudderPortBone;
+        private Transform _rudderStbdBone;
         private Transform _boomBone;
 
         private Quaternion _rudderRestLocal;
+        private Quaternion _rudderPortRestLocal;
+        private Quaternion _rudderStbdRestLocal;
         private Quaternion _boomRestLocal;
 
         private void Awake()
@@ -23,9 +27,13 @@ namespace BoatGame.Boat
 
             _hullRoot = FindDeep(transform, "Hull_Root");
             _rudderBone = FindDeep(transform, "Rudder_Tiller");
+            _rudderPortBone = FindDeep(transform, "Rudder_Port");
+            _rudderStbdBone = FindDeep(transform, "Rudder_Stbd");
             _boomBone = FindDeep(transform, "Boom_Mainsail");
 
             if (_rudderBone != null) _rudderRestLocal = _rudderBone.localRotation;
+            if (_rudderPortBone != null) _rudderPortRestLocal = _rudderPortBone.localRotation;
+            if (_rudderStbdBone != null) _rudderStbdRestLocal = _rudderStbdBone.localRotation;
             if (_boomBone != null) _boomRestLocal = _boomBone.localRotation;
         }
 
@@ -33,19 +41,20 @@ namespace BoatGame.Boat
         {
             if (physics == null) return;
 
-            // Rotate Rudder_Tiller around the boat's vertical axis (transform.up)
-            if (_rudderBone != null)
-            {
-                Vector3 localAxis = _rudderBone.parent.InverseTransformDirection(transform.up);
-                _rudderBone.localRotation = Quaternion.AngleAxis(-physics.RudderAngle, localAxis) * _rudderRestLocal;
-            }
+            // Rotate Rudder_Tiller & twin rudders around the boat's vertical axis (transform.up)
+            RotateAroundBoatUp(_rudderBone, _rudderRestLocal, -physics.RudderAngle);
+            RotateAroundBoatUp(_rudderPortBone, _rudderPortRestLocal, -physics.RudderAngle);
+            RotateAroundBoatUp(_rudderStbdBone, _rudderStbdRestLocal, -physics.RudderAngle);
 
             // Rotate Boom_Mainsail horizontally left/right around the boat's vertical mast axis (transform.up)
-            if (_boomBone != null)
-            {
-                Vector3 localAxis = _boomBone.parent.InverseTransformDirection(transform.up);
-                _boomBone.localRotation = Quaternion.AngleAxis(physics.BoomAngleDeg, localAxis) * _boomRestLocal;
-            }
+            RotateAroundBoatUp(_boomBone, _boomRestLocal, physics.BoomAngleDeg);
+        }
+
+        private void RotateAroundBoatUp(Transform bone, Quaternion restLocal, float angleDeg)
+        {
+            if (bone == null) return;
+            Vector3 localAxis = bone.parent.InverseTransformDirection(transform.up);
+            bone.localRotation = Quaternion.AngleAxis(angleDeg, localAxis) * restLocal;
         }
 
         private static Transform FindDeep(Transform parent, string targetName)

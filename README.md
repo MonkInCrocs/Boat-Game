@@ -1,6 +1,6 @@
 # Boat Game — 3D Sailing Simulator (Unity URP)
 
-A 3D sailing game built in Unity (Universal Render Pipeline) featuring a rigged J/24 sailboat, Gerstner-style wave buoyancy, tidal currents, dynamic wind gusts, telltales, a 6-mark navigation course, hull health & scoring, and a nautical HUD with a compass and minimap.
+A 3D sailing game built in Unity (Universal Render Pipeline) featuring three playable sailboat classes imported from Blender, Gerstner-style wave buoyancy, tidal currents, dynamic wind gusts, telltales, floating obstacles, five selectable navigation courses, hull health & scoring, a pause menu, and a nautical HUD with a compass and minimap.
 
 ---
 
@@ -14,26 +14,43 @@ A 3D sailing game built in Unity (Universal Render Pipeline) featuring a rigged 
 
 ---
 
+## Playable Boat Classes
+
+Choose your boat before selecting a course in the start menu:
+
+| Boat Class | Specs | Physics Class |
+| :--- | :--- | :--- |
+| **1. J/24 Keelboat** | `7.4 m • 1,400 kg` | `SailboatPhysics` — Steady keelboat with high stability |
+| **2. 470 Olympic Dinghy** | `4.7 m • 380 kg` | `Dinghy470Physics` — Lightweight & nimble with surface-clamped wave riding |
+| **3. Class40 Offshore Racer** | `12.2 m • 4,500 kg` | `Class40Physics` — Twin-rudder ocean racer with high sail power & speed |
+
+---
+
 ## Features
 
 - **Dynamic Wind & Sail Physics**
   - True wind with Perlin-noise gusts, lulls, direction shifts, and spatial wind streaks (`WindSystem`).
-  - Apparent wind calculation ($\vec{W}_{\text{app}} = \vec{W}_{\text{true}} - \vec{V}_{\text{boat}}$) driving boom swing, tacking, gybing, heeling, and keel lateral resistance (`SailboatPhysics`).
-  - Auto-trimming mainsail and animated `Rudder_Tiller` / `Boom_Mainsail` rig (`SailboatRigController`).
+  - Apparent wind ($\vec{W}_{\text{app}} = \vec{W}_{\text{true}} - \vec{V}_{\text{boat}}$) driving auto-trimmed boom swing, tacking, gybing, heeling, and keel lateral resistance.
+  - Animated `Rudder_Tiller`, twin rudders (`Rudder_Port` / `Rudder_Stbd` on Class40), and `Boom_Mainsail` (`SailboatRigController`).
   - Animated port (red), starboard (green), and masthead (yellow) telltale ribbons streaming in the apparent wind (`SailTelltales`).
-- **Ocean Waves, Tide & Boundary**
+- **Ocean Waves, Tide, Water Mask & Boundary**
   - Matched CPU/GPU 3-octave wave heightfield (`WaterSimulation` + `URP_SailingWater.shader`) with procedural noise ripples and Fresnel sky reflection.
-  - 4-point hull buoyancy for realistic heave, pitch, and roll.
+  - **Hull Interior Water Mask**: Discards water fragments inside the active boat's tapered hull footprint to prevent cockpit clipping.
   - Sinusoidal flood/ebb tidal currents with spatial eddies (`TideCurrentSystem`).
   - `2000 m × 2000 m` open-sea arena with 16 boundary buoys at `R = 950 m` and soft restoring current.
-- **Navigation Course, Health & Scoring**
-  - 6-mark sailing loop (`SailingCourseManager`) with color-coded beacons (gold = active, white = upcoming, green = rounded) and course timer.
-  - Hull health & scoring (`BoatHealthAndScore`): capsize health/point drain (`> 50°` heel), buoy collision penalties (`-150 pts`, `-10 HP`), mark-rounding awards (`+500 pts`), clean fast-sailing bonuses, and finish bonuses.
-- **Nautical HUD & Multi-Angle Camera**
-  - **Right-Side Compass**: Rotating compass rose, true/apparent wind arrows, wind speed (knots), boat speed (SOG/STW), tide readout, throttle bar, and rudder indicator (`SailingHUD`).
+- **5 Selectable Courses & Floating Obstacles**
+  - **Courses** (`SailingCourseManager`): *Harbor Triangle* (6 marks), *Windward Sprint* (5 marks), *Archipelago Slalom* (7 marks), *Outer Sea Marathon* (6 marks), and *Crosswind Gauntlet* (6 marks).
+  - **Floating Obstacles** (`FloatingObstacle`): 8 Blender-imported low-poly logs and weathered oil barrels bobbing on waves across the course.
+- **Hull Health, Capsize Flip & Scoring** (`BoatHealthAndScore`)
+  - Excess heel (`>= 50°`) drains hull health and points; buoy & obstacle collisions deduct hull HP and score.
+  - When hull health reaches `0`, the boat capsizes and flips upside down (`180°`), flashes a red screen tint, and displays the capsize dialogue.
+  - Awards points for rounding marks (`+500 pts`), clean fast sailing, and course completion bonuses.
+- **Nautical HUD, Pause Menu & Multi-Angle Camera** (`SailingHUD`, `SailboatCamera`)
+  - **Right-Side Compass**: Rotating compass rose, true/apparent wind arrows, wind speed (knots), boat speed (SOG/STW), tide readout, throttle bar, and rudder indicator.
   - **Left-Side Minimap**: Arena boundary ring, course legs, mark dots, live boat heading icon, distance/bearing to active mark, and elapsed time.
-  - **Top Health & Score Bar**: Hull HP bar, live score, and event toast notifications.
-  - **4 Camera Modes** (`SailboatCamera`): Chase (orbit + zoom), Cockpit, Bow, and Broadside.
+  - **Top Health & Score Bar**: Hull HP bar, live score, and event notifications.
+  - **Pause Menu** (`Esc` / `P` or HUD button): Resume, Restart Course, or Exit to Boat Menu.
+  - **4 Camera Modes**: Chase (orbit + zoom), Cockpit, Bow, and Broadside.
 
 ---
 
@@ -45,6 +62,7 @@ A 3D sailing game built in Unity (Universal Render Pipeline) featuring a rigged 
 | **Steer Rudder** | `A` / `D` or `Left` / `Right` Arrow |
 | **Cycle Camera Angle** | `C` (or `1` Chase, `2` Cockpit, `3` Bow, `4` Broadside) |
 | **Orbit & Zoom (Chase Cam)** | Hold Right/Middle Mouse Button + Scroll Wheel |
+| **Pause / Menu** | `Esc` or `P` |
 | **Restart Course & Boat** | `R` |
 
 ---
@@ -53,17 +71,33 @@ A 3D sailing game built in Unity (Universal Render Pipeline) featuring a rigged 
 
 ```text
 Assets/
-├── Materials/          # SailingWater.mat, WaterPlaneMesh.asset, BuoyOrange.mat
-├── Models/             # Rigged J/24 Sailboat.fbx
-├── Prefabs/            # PlayerSailboat.prefab
-├── Scenes/             # SampleScene.unity
+├── Materials/
+│   ├── Boat470/            # Double-sided 470 materials
+│   ├── BoatClass40/        # Double-sided Class40 materials
+│   ├── BuoyOrange.mat
+│   ├── SailingWater.mat
+│   └── WaterPlaneMesh.asset
+├── Models/
+│   ├── Obstacles/          # 8 Blender log & oil barrel FBXs
+│   ├── Sailboat.fbx        # Rigged J/24
+│   ├── Sailboat_470.fbx    # Rigged 470
+│   └── Sailboat_Class40.fbx# Rigged Class40
+├── Prefabs/
+│   ├── Obstacles/          # 8 floating obstacle prefabs
+│   ├── PlayerSailboat.prefab
+│   ├── PlayerSailboat_470.prefab
+│   └── PlayerSailboat_Class40.prefab
+├── Scenes/
+│   └── SampleScene.unity
 ├── Scripts/
-│   ├── Boat/           # SailboatPhysics, SailboatRigController, SailTelltales, BoatHealthAndScore, SailboatCamera
-│   ├── Environment/    # WindSystem, TideCurrentSystem, WaterSimulation, SailingCourseManager
-│   └── UI/             # SailingHUD
-└── Shaders/            # URP_SailingWater.shader
+│   ├── Boat/               # SailboatPhysics, Dinghy470Physics, Class40Physics,
+│   │                       # SailboatRigController, SailTelltales, BoatHealthAndScore, SailboatCamera
+│   ├── Environment/        # WindSystem, TideCurrentSystem, WaterSimulation,
+│   │                       # SailingCourseManager, FloatingObstacle
+│   └── UI/                 # SailingHUD
+└── Shaders/                # URP_SailingWater.shader
 docs/
-└── screenshots/        # Game screenshots for README
+└── screenshots/            # Game screenshots for README
 ```
 
 ---

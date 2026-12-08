@@ -64,8 +64,11 @@ namespace BoatGame.Environment
         private static readonly int SimTimeId = Shader.PropertyToID("_SimTime");
         private static readonly int TideOffsetId = Shader.PropertyToID("_TideOffset");
         private static readonly int ChopScaleId = Shader.PropertyToID("_WindChopScale");
+        private static readonly int BoatInvMatrixId = Shader.PropertyToID("_BoatInvMatrix");
+        private static readonly int BoatMaskParamsId = Shader.PropertyToID("_BoatMaskParams");
 
         private float _windChopScale = 1f;
+        private Boat.SailboatPhysics _cachedBoat;
 
         private void Awake()
         {
@@ -98,7 +101,35 @@ namespace BoatGame.Environment
                 waterMaterial.SetFloat(SimTimeId, Time.time);
                 waterMaterial.SetFloat(TideOffsetId, tideOffset);
                 waterMaterial.SetFloat(ChopScaleId, _windChopScale);
+
+                UpdateBoatWaterMask();
             }
+        }
+
+        private void UpdateBoatWaterMask()
+        {
+            if (SailingCourseManager.Instance != null && SailingCourseManager.Instance.sailboat != null)
+                _cachedBoat = SailingCourseManager.Instance.sailboat;
+            else if (_cachedBoat == null)
+                _cachedBoat = FindFirstObjectByType<Boat.SailboatPhysics>();
+
+            if (_cachedBoat == null)
+            {
+                waterMaterial.SetVector(BoatMaskParamsId, Vector4.zero);
+                return;
+            }
+
+            waterMaterial.SetMatrix(BoatInvMatrixId, _cachedBoat.transform.worldToLocalMatrix);
+
+            // (halfBeamX, halfLengthZ, minY, maxY) tailored per boat class
+            Vector4 maskParams;
+            if (_cachedBoat is Boat.Dinghy470Physics)
+                maskParams = new Vector4(0.76f, 2.25f, -0.45f, 0.44f);
+            else if (_cachedBoat is Boat.Class40Physics)
+                maskParams = new Vector4(2.10f, 5.95f, -1.10f, 1.25f);
+            else
+                maskParams = new Vector4(1.18f, 3.45f, -0.95f, 0.85f);
+            waterMaterial.SetVector(BoatMaskParamsId, maskParams);
         }
 
         private static Vector4 PackWave(WaveOctave w, float ampScale)

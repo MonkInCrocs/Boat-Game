@@ -60,6 +60,8 @@ Shader "BoatGame/URP_SailingWater"
                 float _SimTime;
                 float _TideOffset;
                 float _WindChopScale;
+                float4x4 _BoatInvMatrix;
+                float4 _BoatMaskParams;
             CBUFFER_END
 
             void EvalWave(float4 wave, float speed, float2 xz, float t, inout float height, inout float2 grad)
@@ -128,6 +130,24 @@ Shader "BoatGame/URP_SailingWater"
 
             half4 frag(Varyings IN) : SV_Target
             {
+                // Discard water pixels inside the active boat's hull footprint to prevent cockpit clipping
+                if (_BoatMaskParams.x > 0.01)
+                {
+                    float3 lp = mul(_BoatInvMatrix, float4(IN.positionWS, 1.0)).xyz;
+                    if (lp.y >= _BoatMaskParams.z && lp.y <= _BoatMaskParams.w)
+                    {
+                        float nz = lp.z / _BoatMaskParams.y;
+                        if (abs(nz) < 1.0)
+                        {
+                            // Taper beam smoothly toward bow (+z) and stern (-z)
+                            float taper = nz > 0.0 ? sqrt(saturate(1.0 - nz * nz)) : lerp(1.0, 0.72, -nz);
+                            float halfBeam = _BoatMaskParams.x * taper;
+                            if (abs(lp.x) < halfBeam)
+                                discard;
+                        }
+                    }
+                }
+
                 float dist = length(GetWorldSpaceViewDir(IN.positionWS));
                 float detailFade = 1.0 - smoothstep(35.0, 240.0, dist);
                 float2 rippleGrad = SampleRippleGrad(IN.positionWS.xz, _SimTime) * 0.12 * detailFade;

@@ -1,0 +1,304 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &574831067965176672
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8593277434614024530}
+  - component: {fileID: 7209865534510433883}
+  - component: {fileID: 8236081896482447835}
+  - component: {fileID: 7015717521892488969}
+  - component: {fileID: 3989730180633326396}
+  - component: {fileID: 8552732426986438089}
+  - component: {fileID: 4329640831747635656}
+  m_Layer: 0
+  m_Name: PlayerSailboat_470
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8593277434614024530
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 574831067965176672}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4632306394206403526}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &7209865534510433883
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 574831067965176672}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.68, y: 0.65, z: 4.7}
+  m_Center: {x: 0, y: 0.25, z: 0}
+--- !u!54 &8236081896482447835
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 574831067965176672}
+  serializedVersion: 5
+  m_Mass: 380
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!114 &7015717521892488969
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 574831067965176672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52dba339b927d4e44986d45d171c7e4a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BoatGame.Boat.Dinghy470Physics
+  maxRudderAngle: 35
+  rudderTurnRate: 90
+  rudderAutoCenterRate: 45
+  throttleRate: 0.85
+  maxForwardThrust: 5200
+  sailForceMultiplier: 155
+  boomResponseSpeed: 6
+  rudderAuthority: 2600
+  rudderDragFactor: 70
+  keelLateralDrag: 4800
+  hullForwardDrag: 85
+  hullQuadraticDrag: 14
+  boatMass: 1400
+  buoyancySpring: 40000
+  buoyancyDamper: 5500
+  rightingTorqueStrength: 12000
+  rightingTorqueScale: 1
+  heelRollDamping: 3800
+  yawDamping: 3500
+  pitchDamping: 3000
+  bowSample: {x: 0, y: -0.35, z: 3}
+  sternSample: {x: 0, y: -0.35, z: -3}
+  portSample: {x: -1.05, y: -0.35, z: 0}
+  starboardSample: {x: 1.05, y: -0.35, z: 0}
+  targetRideHeight: 0.06
+  maxVerticalWaveSpeed: 1.4
+  surfaceFollowStiffness: 22
+  surfaceDamping: 8
+--- !u!114 &3989730180633326396
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 574831067965176672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a541e8a18984240e1a59e1268fdff7bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BoatGame.Boat.SailboatRigController
+  physics: {fileID: 0}
+--- !u!114 &8552732426986438089
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 574831067965176672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec9213044afad4f12894bade266a9219, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BoatGame.Boat.SailTelltales
+  physics: {fileID: 0}
+  ribbonLength: 0.75
+  segments: 6
+  flutterSpeed: 16
+  flutterAmplitude: 0.06
+--- !u!114 &4329640831747635656
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 574831067965176672}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d113b4a60c72b434e997b39f05b6a6df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BoatGame.Boat.BoatHealthAndScore
+  physics: {fileID: 0}
+  maxHealth: 100
+  capsizeAngleDeg: 50
+  capsizeHealthDrainPerSec: 18
+  capsizePointsDrainPerSec: 30
+  buoyHitScorePenalty: 150
+  buoyHitHealthDamage: 10
+  buoyHitCooldown: 1.5
+  markRoundedPoints: 500
+  courseFinishBonus: 1000
+  fastSailingPointsPerSec: 12
+  cleanReachBonusPerSec: 15
+--- !u!1001 &5171253196077407277
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8593277434614024530}
+    m_Modifications:
+    - target: {fileID: -8979353347417827840, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 086c4fc8b9d34421693fb006380ed202, type: 2}
+    - target: {fileID: -8679921383154817045, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7924767049359725977, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 086c4fc8b9d34421693fb006380ed202, type: 2}
+    - target: {fileID: -4403466849235213898, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 086c4fc8b9d34421693fb006380ed202, type: 2}
+    - target: {fileID: -844983395149006741, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 491327b714860428db9945912806313c, type: 2}
+    - target: {fileID: -587677596955127915, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 491327b714860428db9945912806313c, type: 2}
+    - target: {fileID: 388185590197365525, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 71337a0dd10ff473a8e87feb8f5bba78, type: 2}
+    - target: {fileID: 919132149155446097, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: m_Name
+      value: Sailboat_470
+      objectReference: {fileID: 0}
+    - target: {fileID: 1904600900656903522, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 491327b714860428db9945912806313c, type: 2}
+    - target: {fileID: 2196675296881517915, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 69cefa626f8f141b18475ebdc8daf35d, type: 2}
+    - target: {fileID: 2541291660148917619, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 71337a0dd10ff473a8e87feb8f5bba78, type: 2}
+    - target: {fileID: 2541291660148917619, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 491327b714860428db9945912806313c, type: 2}
+    - target: {fileID: 2541291660148917619, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: d894280459b3544abbe96bfccde03776, type: 2}
+    - target: {fileID: 3088860404346122027, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 491327b714860428db9945912806313c, type: 2}
+    - target: {fileID: 5048342214959332508, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 76b531edafc1a479abbdd7f7f6a9ecdb, type: 2}
+    - target: {fileID: 5048342214959332508, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: c6f6d05af10414cfbb8532e809cf74de, type: 2}
+    - target: {fileID: 5048342214959332508, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: ece9d0633ffa94ce792b9e12ea31e417, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+--- !u!4 &4632306394206403526 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 3c40a24d807f04b598e2c4e07a75051f, type: 3}
+  m_PrefabInstance: {fileID: 5171253196077407277}
+  m_PrefabAsset: {fileID: 0}

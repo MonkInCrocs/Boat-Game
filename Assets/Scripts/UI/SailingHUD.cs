@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 using BoatGame.Boat;
 using BoatGame.Environment;
 
@@ -51,6 +52,19 @@ namespace BoatGame.UI
         private Text _scoreText;
         private Text _eventToastText;
 
+        // Start Selection Dialogues & Pause
+        private GameObject _boatDialog;
+        private GameObject _courseDialog;
+        private GameObject _pauseDialog;
+        private GameObject _pauseHudButton;
+        private bool _isPaused;
+
+        // Capsize Red Flash & Dialogue
+        private Image _capsizeFlashImg;
+        private GameObject _capsizeDialog;
+        private Text _capsizeDialogTitle;
+        private Text _capsizeDialogBody;
+
         private Font _uiFont;
 
         private void Start()
@@ -69,6 +83,18 @@ namespace BoatGame.UI
 
         private void Update()
         {
+            var course = SailingCourseManager.Instance;
+            bool inGameplay = course != null && course.BoatSelected && course.CourseSelected;
+
+            if (_pauseHudButton != null && _pauseHudButton.activeSelf != inGameplay)
+                _pauseHudButton.SetActive(inGameplay);
+
+            if (inGameplay && Keyboard.current != null &&
+                (Keyboard.current.escapeKey.wasPressedThisFrame || Keyboard.current.pKey.wasPressedThisFrame))
+            {
+                SetPaused(!_isPaused);
+            }
+
             if (sailboat == null) return;
 
             float heading = sailboat.HeadingDeg;
@@ -168,6 +194,44 @@ namespace BoatGame.UI
                     _eventToastText.text = string.Empty;
                 }
             }
+
+            // Capsize Red Flash & Dialogue
+            bool capsized = _healthScore.IsCapsized;
+            bool wrecked = _healthScore.IsWrecked;
+
+            if (_capsizeFlashImg != null)
+            {
+                if (wrecked)
+                {
+                    _capsizeFlashImg.color = new Color(0.85f, 0.06f, 0.06f, 0.42f);
+                }
+                else if (capsized)
+                {
+                    float pulse = 0.16f + 0.24f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7f));
+                    _capsizeFlashImg.color = new Color(0.90f, 0.08f, 0.08f, pulse);
+                }
+                else
+                {
+                    _capsizeFlashImg.color = new Color(0.90f, 0.08f, 0.08f, 0f);
+                }
+            }
+
+            if (_capsizeDialog != null)
+            {
+                bool showDialog = capsized || wrecked;
+                if (_capsizeDialog.activeSelf != showDialog)
+                    _capsizeDialog.SetActive(showDialog);
+
+                if (showDialog)
+                {
+                    if (_capsizeDialogTitle != null)
+                        _capsizeDialogTitle.text = wrecked ? "BOAT WRECKED!" : "BOAT HAS CAPSIZED!";
+                    if (_capsizeDialogBody != null)
+                        _capsizeDialogBody.text = wrecked
+                            ? "Hull health reached 0 after capsizing.\nClick Restart or press R to try again."
+                            : $"Hull Health: {Mathf.CeilToInt(_healthScore.CurrentHealth)} / {Mathf.RoundToInt(_healthScore.maxHealth)}\nLosing health and points while capsized!";
+                }
+            }
         }
 
         private void UpdateMinimap()
@@ -236,6 +300,11 @@ namespace BoatGame.UI
 
         private void BuildMinimapMarks(SailingCourseManager course)
         {
+            foreach (var d in _mapMarkDots) if (d != null) Destroy(d.gameObject);
+            foreach (var l in _mapLegLines) if (l != null) Destroy(l.gameObject);
+            _mapMarkDots.Clear();
+            _mapLegLines.Clear();
+
             var dotSprite = CreateDiscSprite(32);
 
             // Route legs
@@ -374,6 +443,334 @@ namespace BoatGame.UI
 
             BuildLeftMinimap(canvasObj.transform);
             BuildTopHealthScore(canvasObj.transform);
+            BuildCapsizeOverlay(canvasObj.transform);
+            BuildPauseMenu(canvasObj.transform);
+            BuildCourseSelectDialog(canvasObj.transform);
+            BuildBoatSelectDialog(canvasObj.transform);
+        }
+
+        private void BuildPauseMenu(Transform canvasTransform)
+        {
+            // Top-right Pause button during gameplay
+            var hudBtnRt = CreateRect("PauseHudButton", canvasTransform, new Vector2(110, 34));
+            hudBtnRt.anchorMin = new Vector2(1f, 1f);
+            hudBtnRt.anchorMax = new Vector2(1f, 1f);
+            hudBtnRt.pivot = new Vector2(1f, 1f);
+            hudBtnRt.anchoredPosition = new Vector2(-24f, -16f);
+            hudBtnRt.gameObject.AddComponent<Image>().color = new Color(0.08f, 0.14f, 0.22f, 0.85f);
+            var hudBtn = hudBtnRt.gameObject.AddComponent<Button>();
+            hudBtn.onClick.AddListener(() => SetPaused(!_isPaused));
+            var hudBtnTxt = CreateLabel("Label", hudBtnRt, Vector2.zero, 13, TextAnchor.MiddleCenter, Color.white);
+            hudBtnTxt.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+            hudBtnTxt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            hudBtnTxt.rectTransform.sizeDelta = new Vector2(100, 26);
+            hudBtnTxt.fontStyle = FontStyle.Bold;
+            hudBtnTxt.text = "PAUSE (Esc)";
+            _pauseHudButton = hudBtnRt.gameObject;
+            _pauseHudButton.SetActive(false);
+
+            // Pause modal dialog
+            _pauseDialog = new GameObject("PauseDialog", typeof(RectTransform));
+            _pauseDialog.transform.SetParent(canvasTransform, false);
+            var backdropRt = _pauseDialog.GetComponent<RectTransform>();
+            backdropRt.anchorMin = Vector2.zero;
+            backdropRt.anchorMax = Vector2.one;
+            backdropRt.offsetMin = Vector2.zero;
+            backdropRt.offsetMax = Vector2.zero;
+            _pauseDialog.AddComponent<Image>().color = new Color(0.02f, 0.05f, 0.09f, 0.72f);
+
+            var card = CreateRect("PauseCard", _pauseDialog.transform, new Vector2(380, 280));
+            card.gameObject.AddComponent<Image>().color = new Color(0.07f, 0.12f, 0.19f, 0.96f);
+
+            var title = CreateLabel("PauseTitle", card, new Vector2(0, -30), 22, TextAnchor.MiddleCenter, new Color(1f, 0.88f, 0.25f));
+            title.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+            title.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            title.rectTransform.sizeDelta = new Vector2(340, 32);
+            title.fontStyle = FontStyle.Bold;
+            title.text = "GAME PAUSED";
+
+            CreatePauseButton(card, "ResumeBtn", "Resume (Esc)", -92f, new Color(0.18f, 0.52f, 0.34f, 1f), () => SetPaused(false));
+            CreatePauseButton(card, "RestartBtn", "Restart Course", -152f, new Color(0.16f, 0.32f, 0.52f, 1f), () =>
+            {
+                SetPaused(false);
+                if (_healthScore != null) _healthScore.ResetBoatAndStats();
+            });
+            CreatePauseButton(card, "MainMenuBtn", "Exit to Boat Menu", -212f, new Color(0.65f, 0.20f, 0.20f, 1f), ExitToMainMenu);
+
+            _pauseDialog.SetActive(false);
+        }
+
+        private void CreatePauseButton(RectTransform parent, string name, string label, float yPos, Color bgColor, UnityEngine.Events.UnityAction onClick)
+        {
+            var btnRt = CreateRect(name, parent, new Vector2(280, 44));
+            btnRt.anchorMin = new Vector2(0.5f, 1f);
+            btnRt.anchorMax = new Vector2(0.5f, 1f);
+            btnRt.anchoredPosition = new Vector2(0f, yPos);
+            btnRt.gameObject.AddComponent<Image>().color = bgColor;
+            var btn = btnRt.gameObject.AddComponent<Button>();
+            btn.onClick.AddListener(onClick);
+
+            var txt = CreateLabel("Label", btnRt, Vector2.zero, 15, TextAnchor.MiddleCenter, Color.white);
+            txt.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+            txt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            txt.rectTransform.sizeDelta = new Vector2(260, 30);
+            txt.fontStyle = FontStyle.Bold;
+            txt.text = label;
+        }
+
+        public void SetPaused(bool paused)
+        {
+            _isPaused = paused;
+            Time.timeScale = paused ? 0f : 1f;
+            if (_pauseDialog != null)
+                _pauseDialog.SetActive(paused);
+        }
+
+        public void ExitToMainMenu()
+        {
+            _isPaused = false;
+            if (_pauseDialog != null) _pauseDialog.SetActive(false);
+            if (_capsizeDialog != null) _capsizeDialog.SetActive(false);
+            if (_capsizeFlashImg != null) _capsizeFlashImg.color = new Color(0.9f, 0.08f, 0.08f, 0f);
+            if (_courseDialog != null) _courseDialog.SetActive(false);
+            if (_boatDialog != null) _boatDialog.SetActive(true);
+
+            if (_healthScore != null)
+                _healthScore.ResetBoatAndStats();
+
+            if (SailingCourseManager.Instance != null)
+                SailingCourseManager.Instance.ReturnToMainMenu();
+
+            _minimapMarksBuilt = false;
+        }
+
+        private void BuildBoatSelectDialog(Transform canvasTransform)
+        {
+            _boatDialog = new GameObject("BoatSelectDialog", typeof(RectTransform));
+            _boatDialog.transform.SetParent(canvasTransform, false);
+            var backdropRt = _boatDialog.GetComponent<RectTransform>();
+            backdropRt.anchorMin = Vector2.zero;
+            backdropRt.anchorMax = Vector2.one;
+            backdropRt.offsetMin = Vector2.zero;
+            backdropRt.offsetMax = Vector2.zero;
+            _boatDialog.AddComponent<Image>().color = new Color(0.02f, 0.05f, 0.09f, 0.78f);
+
+            var card = CreateRect("BoatDialogCard", _boatDialog.transform, new Vector2(520, 380));
+            card.gameObject.AddComponent<Image>().color = new Color(0.07f, 0.12f, 0.19f, 0.96f);
+
+            var title = CreateLabel("BoatTitle", card, new Vector2(0, -28), 22, TextAnchor.MiddleCenter, new Color(1f, 0.88f, 0.25f));
+            title.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+            title.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            title.rectTransform.sizeDelta = new Vector2(460, 32);
+            title.fontStyle = FontStyle.Bold;
+            title.text = "SELECT YOUR BOAT";
+
+            var sub = CreateLabel("BoatSub", card, new Vector2(0, -56), 13, TextAnchor.MiddleCenter, new Color(0.75f, 0.88f, 0.96f));
+            sub.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+            sub.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            sub.rectTransform.sizeDelta = new Vector2(460, 22);
+            sub.text = "Step 1 of 2 — Choose a boat before selecting a course";
+
+            string[] boatNames =
+            {
+                "1. J/24 Keelboat",
+                "2. 470 Olympic Dinghy",
+                "3. Class40 Offshore Racer"
+            };
+            string[] boatDescs =
+            {
+                "7.4 m • 1,400 kg • Steady keelboat, high stability",
+                "4.7 m • 380 kg • Light & nimble racing dinghy",
+                "12.2 m • 4,500 kg • Twin-rudder ocean racer, high speed"
+            };
+
+            for (int i = 0; i < boatNames.Length; i++)
+            {
+                int idx = i;
+                var btnRt = CreateRect($"BoatBtn_{i}", card, new Vector2(450, 74));
+                btnRt.anchorMin = new Vector2(0.5f, 1f);
+                btnRt.anchorMax = new Vector2(0.5f, 1f);
+                btnRt.anchoredPosition = new Vector2(0f, -120f - i * 86f);
+
+                btnRt.gameObject.AddComponent<Image>().color = new Color(0.12f, 0.22f, 0.34f, 0.95f);
+                var btn = btnRt.gameObject.AddComponent<Button>();
+                var colors = btn.colors;
+                colors.highlightedColor = new Color(0.22f, 0.42f, 0.62f, 1f);
+                colors.pressedColor = new Color(0.16f, 0.32f, 0.48f, 1f);
+                btn.colors = colors;
+                btn.onClick.AddListener(() => OnBoatChosen(idx));
+
+                var nameTxt = CreateLabel("Title", btnRt, new Vector2(0, 12), 17, TextAnchor.MiddleCenter, Color.white);
+                nameTxt.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+                nameTxt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                nameTxt.rectTransform.sizeDelta = new Vector2(420, 24);
+                nameTxt.fontStyle = FontStyle.Bold;
+                nameTxt.text = boatNames[i];
+
+                var descTxt = CreateLabel("Desc", btnRt, new Vector2(0, -14), 12, TextAnchor.MiddleCenter, new Color(0.70f, 0.86f, 0.96f));
+                descTxt.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+                descTxt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                descTxt.rectTransform.sizeDelta = new Vector2(420, 20);
+                descTxt.text = boatDescs[i];
+            }
+        }
+
+        private void OnBoatChosen(int boatIndex)
+        {
+            if (SailingCourseManager.Instance != null)
+            {
+                SailingCourseManager.Instance.SelectBoat(boatIndex);
+                sailboat = SailingCourseManager.Instance.sailboat;
+                if (sailboat != null)
+                    _healthScore = sailboat.GetComponent<BoatHealthAndScore>();
+            }
+            if (_boatDialog != null)
+                _boatDialog.SetActive(false);
+            if (_courseDialog != null)
+                _courseDialog.SetActive(true);
+        }
+
+        private void BuildCapsizeOverlay(Transform canvasTransform)
+        {
+            // Full-screen red flash overlay (non-blocking)
+            var flashGo = new GameObject("CapsizeRedFlash", typeof(RectTransform));
+            flashGo.transform.SetParent(canvasTransform, false);
+            var flashRt = flashGo.GetComponent<RectTransform>();
+            flashRt.anchorMin = Vector2.zero;
+            flashRt.anchorMax = Vector2.one;
+            flashRt.offsetMin = Vector2.zero;
+            flashRt.offsetMax = Vector2.zero;
+            _capsizeFlashImg = flashGo.AddComponent<Image>();
+            _capsizeFlashImg.color = new Color(0.90f, 0.08f, 0.08f, 0f);
+            _capsizeFlashImg.raycastTarget = false;
+
+            // Capsize dialogue card
+            _capsizeDialog = new GameObject("CapsizeDialog", typeof(RectTransform));
+            _capsizeDialog.transform.SetParent(canvasTransform, false);
+            var cardRt = _capsizeDialog.GetComponent<RectTransform>();
+            cardRt.sizeDelta = new Vector2(440, 210);
+            _capsizeDialog.AddComponent<Image>().color = new Color(0.14f, 0.04f, 0.05f, 0.94f);
+
+            _capsizeDialogTitle = CreateLabel("CapsizeTitle", cardRt, new Vector2(0, -32), 22, TextAnchor.MiddleCenter, new Color(1f, 0.35f, 0.30f));
+            _capsizeDialogTitle.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+            _capsizeDialogTitle.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            _capsizeDialogTitle.rectTransform.sizeDelta = new Vector2(400, 32);
+            _capsizeDialogTitle.fontStyle = FontStyle.Bold;
+            _capsizeDialogTitle.text = "BOAT HAS CAPSIZED!";
+
+            _capsizeDialogBody = CreateLabel("CapsizeBody", cardRt, new Vector2(0, -88), 14, TextAnchor.MiddleCenter, Color.white);
+            _capsizeDialogBody.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+            _capsizeDialogBody.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            _capsizeDialogBody.rectTransform.sizeDelta = new Vector2(400, 56);
+
+            var btnRt = CreateRect("RestartBtn", cardRt, new Vector2(220, 42));
+            btnRt.anchorMin = new Vector2(0.5f, 1f);
+            btnRt.anchorMax = new Vector2(0.5f, 1f);
+            btnRt.anchoredPosition = new Vector2(0, -162);
+            btnRt.gameObject.AddComponent<Image>().color = new Color(0.75f, 0.18f, 0.18f, 1f);
+            var btn = btnRt.gameObject.AddComponent<Button>();
+            btn.onClick.AddListener(() =>
+            {
+                if (_healthScore != null) _healthScore.ResetBoatAndStats();
+            });
+
+            var btnTxt = CreateLabel("BtnText", btnRt, Vector2.zero, 15, TextAnchor.MiddleCenter, Color.white);
+            btnTxt.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+            btnTxt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            btnTxt.rectTransform.sizeDelta = new Vector2(200, 30);
+            btnTxt.fontStyle = FontStyle.Bold;
+            btnTxt.text = "Restart Course (R)";
+
+            _capsizeDialog.SetActive(false);
+        }
+
+        private void BuildCourseSelectDialog(Transform canvasTransform)
+        {
+            // Ensure EventSystem exists for uGUI button clicks
+            if (FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
+            {
+                var esObj = new GameObject("EventSystem");
+                esObj.AddComponent<UnityEngine.EventSystems.EventSystem>();
+                esObj.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+            }
+
+            _courseDialog = new GameObject("CourseSelectDialog", typeof(RectTransform));
+            _courseDialog.transform.SetParent(canvasTransform, false);
+            var backdropRt = _courseDialog.GetComponent<RectTransform>();
+            backdropRt.anchorMin = Vector2.zero;
+            backdropRt.anchorMax = Vector2.one;
+            backdropRt.offsetMin = Vector2.zero;
+            backdropRt.offsetMax = Vector2.zero;
+            _courseDialog.AddComponent<Image>().color = new Color(0.02f, 0.05f, 0.09f, 0.72f);
+
+            var card = CreateRect("DialogCard", _courseDialog.transform, new Vector2(540, 470));
+            card.gameObject.AddComponent<Image>().color = new Color(0.07f, 0.12f, 0.19f, 0.96f);
+
+            var title = CreateLabel("DialogTitle", card, new Vector2(0, -28), 22, TextAnchor.MiddleCenter, new Color(1f, 0.88f, 0.25f));
+            title.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+            title.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            title.rectTransform.sizeDelta = new Vector2(480, 32);
+            title.fontStyle = FontStyle.Bold;
+            title.text = "SELECT SAILING COURSE";
+
+            var sub = CreateLabel("DialogSub", card, new Vector2(0, -56), 13, TextAnchor.MiddleCenter, new Color(0.75f, 0.88f, 0.96f));
+            sub.rectTransform.anchorMin = new Vector2(0.5f, 1f);
+            sub.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            sub.rectTransform.sizeDelta = new Vector2(480, 22);
+            sub.text = "Choose a course to begin (W/S Speed • A/D Rudder • C Camera)";
+
+            var courses = SailingCourseManager.Courses;
+            for (int i = 0; i < courses.Length; i++)
+            {
+                int idx = i;
+                var btnRt = CreateRect($"CourseBtn_{i}", card, new Vector2(470, 64));
+                btnRt.anchorMin = new Vector2(0.5f, 1f);
+                btnRt.anchorMax = new Vector2(0.5f, 1f);
+                btnRt.anchoredPosition = new Vector2(0f, -112f - i * 74f);
+
+                var btnImg = btnRt.gameObject.AddComponent<Image>();
+                btnImg.color = new Color(0.12f, 0.22f, 0.34f, 0.95f);
+
+                var btn = btnRt.gameObject.AddComponent<Button>();
+                var colors = btn.colors;
+                colors.highlightedColor = new Color(0.22f, 0.42f, 0.62f, 1f);
+                colors.pressedColor = new Color(0.16f, 0.32f, 0.48f, 1f);
+                btn.colors = colors;
+                btn.onClick.AddListener(() => OnCourseChosen(idx));
+
+                var nameTxt = CreateLabel("Title", btnRt, new Vector2(0, 10), 16, TextAnchor.MiddleCenter, Color.white);
+                nameTxt.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+                nameTxt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                nameTxt.rectTransform.sizeDelta = new Vector2(440, 24);
+                nameTxt.fontStyle = FontStyle.Bold;
+                nameTxt.text = $"{i + 1}. {courses[i].name}";
+
+                var descTxt = CreateLabel("Desc", btnRt, new Vector2(0, -13), 12, TextAnchor.MiddleCenter, new Color(0.70f, 0.86f, 0.96f));
+                descTxt.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+                descTxt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                descTxt.rectTransform.sizeDelta = new Vector2(440, 20);
+                descTxt.text = courses[i].description;
+            }
+
+            // Hidden until the player chooses a boat
+            _courseDialog.SetActive(false);
+        }
+
+        private void OnCourseChosen(int courseIndex)
+        {
+            if (SailingCourseManager.Instance != null)
+            {
+                SailingCourseManager.Instance.SelectCourse(courseIndex);
+                _minimapMarksBuilt = false;
+            }
+            if (_healthScore != null)
+            {
+                _healthScore.ResetBoatAndStats();
+            }
+            if (_courseDialog != null)
+            {
+                _courseDialog.SetActive(false);
+            }
         }
 
         private void BuildTopHealthScore(Transform canvasTransform)

@@ -22,13 +22,101 @@ namespace BoatGame.Environment
             public Renderer beaconRenderer;
         }
 
+        public struct CourseDefinition
+        {
+            public string name;
+            public string description;
+            public Vector3[] waypoints;
+        }
+
         public SailboatPhysics sailboat;
+        public GameObject j24Prefab;
+        public GameObject boat470Prefab;
+        public GameObject class40Prefab;
         public float captureRadius = 24f;
         public List<CourseMark> marks = new List<CourseMark>();
 
+        public int SelectedBoatIndex { get; private set; }
+        public bool BoatSelected { get; private set; }
+        public int SelectedCourseIndex { get; private set; }
+        public bool CourseSelected { get; private set; }
         public int CurrentMarkIndex { get; private set; }
         public bool CourseCompleted { get; private set; }
         public float ElapsedTime { get; private set; }
+
+        public static readonly CourseDefinition[] Courses =
+        {
+            new CourseDefinition
+            {
+                name = "Harbor Triangle",
+                description = "6 Marks • Balanced loop for all points of sail",
+                waypoints = new[]
+                {
+                    new Vector3(-40f, 0f, 220f),
+                    new Vector3(180f, 0f, 320f),
+                    new Vector3(280f, 0f, 60f),
+                    new Vector3(120f, 0f, -200f),
+                    new Vector3(-160f, 0f, -140f),
+                    new Vector3(0f, 0f, -65f),
+                }
+            },
+            new CourseDefinition
+            {
+                name = "Windward Sprint",
+                description = "5 Marks • Fast upwind & downwind out-and-back",
+                waypoints = new[]
+                {
+                    new Vector3(-60f, 0f, 240f),
+                    new Vector3(140f, 0f, 480f),
+                    new Vector3(260f, 0f, 260f),
+                    new Vector3(80f, 0f, 80f),
+                    new Vector3(0f, 0f, -65f),
+                }
+            },
+            new CourseDefinition
+            {
+                name = "Archipelago Slalom",
+                description = "7 Marks • Winding S-curve through the obstacle field",
+                waypoints = new[]
+                {
+                    new Vector3(-120f, 0f, 140f),
+                    new Vector3(90f, 0f, 220f),
+                    new Vector3(-90f, 0f, 340f),
+                    new Vector3(160f, 0f, 420f),
+                    new Vector3(240f, 0f, 140f),
+                    new Vector3(40f, 0f, -160f),
+                    new Vector3(-40f, 0f, -70f),
+                }
+            },
+            new CourseDefinition
+            {
+                name = "Outer Sea Marathon",
+                description = "6 Marks • Long-distance open-ocean circuit",
+                waypoints = new[]
+                {
+                    new Vector3(-280f, 0f, 260f),
+                    new Vector3(80f, 0f, 560f),
+                    new Vector3(460f, 0f, 320f),
+                    new Vector3(420f, 0f, -220f),
+                    new Vector3(-220f, 0f, -340f),
+                    new Vector3(0f, 0f, -80f),
+                }
+            },
+            new CourseDefinition
+            {
+                name = "Crosswind Gauntlet",
+                description = "6 Marks • Sharp tacks, gybes & crosswind reaches",
+                waypoints = new[]
+                {
+                    new Vector3(120f, 0f, 180f),
+                    new Vector3(-120f, 0f, 280f),
+                    new Vector3(-260f, 0f, 40f),
+                    new Vector3(-80f, 0f, -220f),
+                    new Vector3(200f, 0f, -140f),
+                    new Vector3(0f, 0f, -65f),
+                }
+            }
+        };
 
         private Material _activeMat;
         private Material _upcomingMat;
@@ -50,35 +138,70 @@ namespace BoatGame.Environment
                 sailboat = FindFirstObjectByType<SailboatPhysics>();
 
             CreateMaterials();
-            if (marks.Count == 0)
-                BuildDefaultCourse();
-            else
-                RefreshMarkVisuals();
+            BuildCourse(0);
+            BoatSelected = false;
+            CourseSelected = false;
+            Time.timeScale = 0f;
         }
 
-        private void CreateMaterials()
+        private void OnDestroy()
         {
-            var lit = Shader.Find("Universal Render Pipeline/Lit");
-            _activeMat = new Material(lit) { color = new Color(1f, 0.82f, 0.12f, 1f) };
-            _upcomingMat = new Material(lit) { color = new Color(0.92f, 0.94f, 0.98f, 1f) };
-            _doneMat = new Material(lit) { color = new Color(0.22f, 0.88f, 0.45f, 1f) };
+            Time.timeScale = 1f;
+        }
+
+        public void SelectBoat(int boatIndex)
+        {
+            SelectedBoatIndex = Mathf.Clamp(boatIndex, 0, 2);
+            GameObject prefab = SelectedBoatIndex == 2
+                ? class40Prefab
+                : (SelectedBoatIndex == 1 ? boat470Prefab : j24Prefab);
+
+            if (prefab != null)
+            {
+                if (sailboat != null)
+                    Destroy(sailboat.gameObject);
+
+                var go = Instantiate(prefab, new Vector3(0f, 0.08f, 0f), Quaternion.identity);
+                go.name = "BoatRoot";
+                sailboat = go.GetComponent<SailboatPhysics>();
+
+                var mainCam = Camera.main;
+                if (mainCam != null)
+                {
+                    var camCtrl = mainCam.GetComponent<SailboatCamera>();
+                    if (camCtrl != null) camCtrl.target = go.transform;
+                }
+            }
+
+            BoatSelected = true;
+        }
+
+        public void SelectCourse(int courseIndex)
+        {
+            SelectedCourseIndex = Mathf.Clamp(courseIndex, 0, Courses.Length - 1);
+            BuildCourse(SelectedCourseIndex);
+            CourseSelected = true;
+            Time.timeScale = 1f;
+        }
+
+        public void ReturnToMainMenu()
+        {
+            BoatSelected = false;
+            CourseSelected = false;
+            CurrentMarkIndex = 0;
+            CourseCompleted = false;
+            ElapsedTime = 0f;
+            Time.timeScale = 0f;
+            RefreshMarkVisuals();
         }
 
         /// <summary>
-        /// Builds a classic 6-mark sailing triangle/loop within the arena.
+        /// Builds the specified course from Courses[].
         /// </summary>
-        public void BuildDefaultCourse()
+        public void BuildCourse(int courseIndex)
         {
             marks.Clear();
-            Vector3[] coords =
-            {
-                new Vector3(-40f, 0f, 220f),   // Mark 1: Close reach from start (55° off NE wind)
-                new Vector3(180f, 0f, 320f),   // Mark 2: Tack onto port tack
-                new Vector3(280f, 0f, 60f),    // Mark 3: Beam reach
-                new Vector3(120f, 0f, -200f),  // Mark 4: Broad reach / gybe
-                new Vector3(-160f, 0f, -140f), // Mark 5: Reach back across
-                new Vector3(0f, 0f, -65f),     // Mark 6: Finish line (clear of spawn at 0,0,0)
-            };
+            Vector3[] coords = Courses[Mathf.Clamp(courseIndex, 0, Courses.Length - 1)].waypoints;
 
             var root = GameObject.Find("CourseMarks");
             if (root != null) Destroy(root);
@@ -121,8 +244,18 @@ namespace BoatGame.Environment
             RefreshMarkVisuals();
         }
 
+        private void CreateMaterials()
+        {
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            _activeMat = new Material(lit) { color = new Color(1f, 0.82f, 0.12f, 1f) };
+            _upcomingMat = new Material(lit) { color = new Color(0.92f, 0.94f, 0.98f, 1f) };
+            _doneMat = new Material(lit) { color = new Color(0.22f, 0.88f, 0.45f, 1f) };
+        }
+
         private void Update()
         {
+            if (!CourseSelected) return;
+
             if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
             {
                 RestartCourse();

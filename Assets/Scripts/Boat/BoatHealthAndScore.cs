@@ -76,13 +76,7 @@ namespace BoatGame.Boat
 
                 if (CurrentHealth <= 0f)
                 {
-                    IsWrecked = true;
-                    TriggerEvent("BOAT WRECKED! Press R to Restart", new Color(1f, 0.2f, 0.2f));
-                    if (_rb != null)
-                    {
-                        _rb.linearVelocity = Vector3.zero;
-                        _rb.angularVelocity = Vector3.zero;
-                    }
+                    TriggerWreckAndFlip();
                 }
                 return;
             }
@@ -114,6 +108,24 @@ namespace BoatGame.Boat
         private void OnCollisionEnter(Collision collision)
         {
             if (IsWrecked) return;
+
+            var obstacle = collision.gameObject.GetComponentInParent<FloatingObstacle>();
+            if (obstacle != null)
+            {
+                if (Time.time - _lastBuoyHitTime < buoyHitCooldown) return;
+                _lastBuoyHitTime = Time.time;
+
+                Score = Mathf.Max(0, Score - obstacle.scorePenalty);
+                CurrentHealth = Mathf.Max(0f, CurrentHealth - obstacle.healthDamage);
+                TriggerEvent($"OBSTACLE HIT! -{obstacle.scorePenalty} pts (-{obstacle.healthDamage:F0} HP)", new Color(1f, 0.45f, 0.2f));
+
+                if (CurrentHealth <= 0f)
+                {
+                    TriggerWreckAndFlip();
+                }
+                return;
+            }
+
             string objName = collision.gameObject.name;
             if (objName.StartsWith("Buoy") || objName.StartsWith("CourseMark") || objName == "BuoyBody")
             {
@@ -126,10 +138,19 @@ namespace BoatGame.Boat
 
                 if (CurrentHealth <= 0f)
                 {
-                    IsWrecked = true;
-                    TriggerEvent("BOAT WRECKED! Press R to Restart", new Color(1f, 0.2f, 0.2f));
+                    TriggerWreckAndFlip();
                 }
             }
+        }
+
+        private void TriggerWreckAndFlip()
+        {
+            IsWrecked = true;
+            IsCapsized = true;
+            if (physics != null)
+                physics.isInvertedCapsize = true;
+
+            TriggerEvent("BOAT CAPSIZED! Hull Health 0 — Press R to Restart", new Color(1f, 0.2f, 0.2f));
         }
 
         public void AwardMarkRounded(bool isFinalFinish, float elapsedTime)

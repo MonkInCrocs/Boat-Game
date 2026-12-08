@@ -32,10 +32,12 @@ namespace BoatGame.Boat
         public float hullQuadraticDrag = 14f;
 
         [Header("Stability & Buoyancy")]
+        public float boatMass = 1400f;
         public float buoyancySpring = 40000f;
         public float buoyancyDamper = 5500f;
         public float rightingTorqueStrength = 12000f;
         [HideInInspector] public float rightingTorqueScale = 1f;
+        [HideInInspector] public bool isInvertedCapsize;
         public float heelRollDamping = 3800f;
         public float yawDamping = 3500f;
         public float pitchDamping = 3000f;
@@ -72,6 +74,8 @@ namespace BoatGame.Boat
             BoatSpeedKnots = 0f;
             WaterSpeedKnots = 0f;
             IsLuffing = false;
+            isInvertedCapsize = false;
+            rightingTorqueScale = 1f;
 
             transform.position = new Vector3(0f, 0.08f, 0f);
             transform.rotation = Quaternion.identity;
@@ -85,13 +89,13 @@ namespace BoatGame.Boat
             }
         }
 
-        private Rigidbody _rb;
+        protected Rigidbody _rb;
         private float _luffFlutterPhase;
 
-        private void Awake()
+        protected virtual void Awake()
         {
             _rb = GetComponent<Rigidbody>();
-            _rb.mass = 1400f;
+            _rb.mass = boatMass;
             _rb.centerOfMass = new Vector3(0f, -0.35f, 0f);
             _rb.linearDamping = 0.08f;
             _rb.angularDamping = 0.35f;
@@ -182,12 +186,13 @@ namespace BoatGame.Boat
             WaterSpeedKnots = (flatVel - CurrentVelocity).magnitude * WindSystem.MsToKnots;
             HeadingDeg = Mathf.Repeat(transform.eulerAngles.y, 360f);
 
-            float rawRoll = transform.localEulerAngles.z;
-            if (rawRoll > 180f) rawRoll -= 360f;
-            HeelAngleDeg = rawRoll;
+            // Gimbal-free heel angle (0 = upright, 90 = on side, 180 = upside down)
+            float tiltAngle = Vector3.Angle(transform.up, Vector3.up);
+            float tiltSign = Vector3.Dot(transform.right, Vector3.up) >= 0f ? -1f : 1f;
+            HeelAngleDeg = tiltAngle * tiltSign;
         }
 
-        private void ApplyBuoyancy()
+        protected virtual void ApplyBuoyancy()
         {
             ApplyBuoyancyPoint(bowSample, 0.25f);
             ApplyBuoyancyPoint(sternSample, 0.25f);
@@ -214,6 +219,12 @@ namespace BoatGame.Boat
 
         private void ApplySailForces(float dt)
         {
+            if (isInvertedCapsize)
+            {
+                IsLuffing = true;
+                return;
+            }
+
             Vector3 flatForward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
             Vector3 flatRight = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
 
@@ -341,10 +352,19 @@ namespace BoatGame.Boat
 
         private void ApplyStabilityTorques()
         {
-            // Righting moment: Vector3.Cross(transform.up, Vector3.up) always points along
-            // the exact torque axis that rotates transform.up back toward world up.
-            Vector3 uprightCorrection = Vector3.Cross(transform.up, Vector3.up);
-            _rb.AddTorque(uprightCorrection * (rightingTorqueStrength * rightingTorqueScale), ForceMode.Force);
+            if (isInvertedCapsize)
+            {
+                // Flip boat completely upside down (180 deg turtle)
+                Vector3 invertedCorrection = Vector3.Cross(transform.up, Vector3.down);
+                _rb.AddTorque(invertedCorrection * (rightingTorqueStrength * 0.55f), ForceMode.Force);
+            }
+            else
+            {
+                // Righting moment: Vector3.Cross(transform.up, Vector3.up) always points along
+                // the exact torque axis that rotates transform.up back toward world up.
+                Vector3 uprightCorrection = Vector3.Cross(transform.up, Vector3.up);
+                _rb.AddTorque(uprightCorrection * (rightingTorqueStrength * rightingTorqueScale), ForceMode.Force);
+            }
 
             // Angular damping
             Vector3 flatForward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;

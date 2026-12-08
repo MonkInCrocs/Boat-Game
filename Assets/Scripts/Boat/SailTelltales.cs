@@ -20,13 +20,27 @@ namespace BoatGame.Boat
         private LineRenderer _stbdRibbon;
         private LineRenderer _mastheadRibbon;
 
-        private readonly Vector3 _portAnchorLocal = new Vector3(-0.78f, 3.2f, -0.05f);
-        private readonly Vector3 _stbdAnchorLocal = new Vector3(0.78f, 3.2f, -0.05f);
-        private readonly Vector3 _mastAnchorLocal = new Vector3(0f, 10.15f, 0.08f);
+        private Vector3 _portAnchorLocal = new Vector3(-0.78f, 3.2f, -0.05f);
+        private Vector3 _stbdAnchorLocal = new Vector3(0.78f, 3.2f, -0.05f);
+        private Vector3 _mastAnchorLocal = new Vector3(0f, 10.15f, 0.08f);
 
         private void Awake()
         {
             if (physics == null) physics = GetComponent<SailboatPhysics>();
+
+            // Adapt telltale anchors per boat class
+            if (transform.Find("Sailboat_470") != null)
+            {
+                _portAnchorLocal = new Vector3(-0.55f, 2.4f, 0.1f);
+                _stbdAnchorLocal = new Vector3(0.55f, 2.4f, 0.1f);
+                _mastAnchorLocal = new Vector3(0f, 7.15f, 0.45f);
+            }
+            else if (transform.Find("Sailboat_Class40") != null)
+            {
+                _portAnchorLocal = new Vector3(-1.45f, 5.5f, 0.35f);
+                _stbdAnchorLocal = new Vector3(1.45f, 5.5f, 0.35f);
+                _mastAnchorLocal = new Vector3(0f, 18.6f, 0.8f);
+            }
 
             _portRibbon = CreateRibbon("Telltale_Port", new Color(1f, 0.28f, 0.22f, 1f), 0.035f);
             _stbdRibbon = CreateRibbon("Telltale_Starboard", new Color(0.22f, 0.95f, 0.45f, 1f), 0.035f);
