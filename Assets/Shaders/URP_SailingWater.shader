@@ -130,19 +130,16 @@ Shader "BoatGame/URP_SailingWater"
 
             half4 frag(Varyings IN) : SV_Target
             {
-                // Discard water pixels inside the active boat's hull footprint to prevent cockpit clipping
+                // Discard water pixels strictly inside the open cockpit well (never outside the outer hull)
                 if (_BoatMaskParams.x > 0.01)
                 {
                     float3 lp = mul(_BoatInvMatrix, float4(IN.positionWS, 1.0)).xyz;
-                    if (lp.y >= _BoatMaskParams.z && lp.y <= _BoatMaskParams.w)
+                    if (lp.y >= -0.25 && lp.y <= _BoatMaskParams.w)
                     {
-                        float nz = lp.z / _BoatMaskParams.y;
-                        if (abs(nz) < 1.0)
+                        if (lp.z >= -_BoatMaskParams.y * 0.62 && lp.z <= _BoatMaskParams.y * 0.12)
                         {
-                            // Taper beam smoothly toward bow (+z) and stern (-z)
-                            float taper = nz > 0.0 ? sqrt(saturate(1.0 - nz * nz)) : lerp(1.0, 0.72, -nz);
-                            float halfBeam = _BoatMaskParams.x * taper;
-                            if (abs(lp.x) < halfBeam)
+                            float halfCockpit = _BoatMaskParams.x * 0.45;
+                            if (abs(lp.x) < halfCockpit)
                                 discard;
                         }
                     }

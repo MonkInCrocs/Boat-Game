@@ -17,6 +17,15 @@ namespace BoatGame.UI
     {
         public SailboatPhysics sailboat;
 
+        [Header("Modern UI Assets")]
+        public Font uiFontRegular;
+        public Font uiFontBold;
+        public Material frostedGlassMaterial;
+        public Sprite[] boatCardSprites;
+
+        private Sprite _roundedRectSprite;
+        private Sprite _roundedPillSprite;
+
         private RectTransform _compassRose;
         private RectTransform _trueWindArrow;
         private RectTransform _appWindArrow;
@@ -74,9 +83,15 @@ namespace BoatGame.UI
             if (sailboat != null)
                 _healthScore = sailboat.GetComponent<BoatHealthAndScore>();
 
-            _uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (_uiFont == null)
+                _uiFont = uiFontRegular != null ? uiFontRegular : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (_uiFont == null)
                 _uiFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            if (uiFontBold == null)
+                uiFontBold = _uiFont;
+
+            _roundedRectSprite = CreateRoundedRectSprite(64, 16, 2f);
+            _roundedPillSprite = CreateRoundedRectSprite(32, 10, 1.5f);
 
             BuildHUD();
         }
@@ -358,14 +373,14 @@ namespace BoatGame.UI
             canvasObj.AddComponent<GraphicRaycaster>();
 
             // Right-side panel
-            var panel = CreateRect("RightCompassPanel", canvasObj.transform, new Vector2(260, 440));
+            var panel = CreateRect("RightCompassPanel", canvasObj.transform, new Vector2(268, 444));
             panel.anchorMin = new Vector2(1f, 0.5f);
             panel.anchorMax = new Vector2(1f, 0.5f);
             panel.pivot = new Vector2(1f, 0.5f);
             panel.anchoredPosition = new Vector2(-24f, 0f);
 
             var bg = panel.gameObject.AddComponent<Image>();
-            bg.color = new Color(0.05f, 0.09f, 0.14f, 0.78f);
+            ApplyFrostedGlass(bg, new Color(0.08f, 0.14f, 0.22f, 0.72f));
 
             // Compass container
             var compassBox = CreateRect("CompassBox", panel, new Vector2(190, 190));
@@ -452,12 +467,12 @@ namespace BoatGame.UI
         private void BuildPauseMenu(Transform canvasTransform)
         {
             // Top-right Pause button during gameplay
-            var hudBtnRt = CreateRect("PauseHudButton", canvasTransform, new Vector2(110, 34));
+            var hudBtnRt = CreateRect("PauseHudButton", canvasTransform, new Vector2(118, 36));
             hudBtnRt.anchorMin = new Vector2(1f, 1f);
             hudBtnRt.anchorMax = new Vector2(1f, 1f);
             hudBtnRt.pivot = new Vector2(1f, 1f);
             hudBtnRt.anchoredPosition = new Vector2(-24f, -16f);
-            hudBtnRt.gameObject.AddComponent<Image>().color = new Color(0.08f, 0.14f, 0.22f, 0.85f);
+            ApplyFrostedGlass(hudBtnRt.gameObject.AddComponent<Image>(), new Color(0.10f, 0.18f, 0.28f, 0.78f));
             var hudBtn = hudBtnRt.gameObject.AddComponent<Button>();
             hudBtn.onClick.AddListener(() => SetPaused(!_isPaused));
             var hudBtnTxt = CreateLabel("Label", hudBtnRt, Vector2.zero, 13, TextAnchor.MiddleCenter, Color.white);
@@ -479,8 +494,8 @@ namespace BoatGame.UI
             backdropRt.offsetMax = Vector2.zero;
             _pauseDialog.AddComponent<Image>().color = new Color(0.02f, 0.05f, 0.09f, 0.72f);
 
-            var card = CreateRect("PauseCard", _pauseDialog.transform, new Vector2(380, 280));
-            card.gameObject.AddComponent<Image>().color = new Color(0.07f, 0.12f, 0.19f, 0.96f);
+            var card = CreateRect("PauseCard", _pauseDialog.transform, new Vector2(390, 290));
+            ApplyFrostedGlass(card.gameObject.AddComponent<Image>(), new Color(0.08f, 0.14f, 0.22f, 0.80f));
 
             var title = CreateLabel("PauseTitle", card, new Vector2(0, -30), 22, TextAnchor.MiddleCenter, new Color(1f, 0.88f, 0.25f));
             title.rectTransform.anchorMin = new Vector2(0.5f, 1f);
@@ -502,11 +517,11 @@ namespace BoatGame.UI
 
         private void CreatePauseButton(RectTransform parent, string name, string label, float yPos, Color bgColor, UnityEngine.Events.UnityAction onClick)
         {
-            var btnRt = CreateRect(name, parent, new Vector2(280, 44));
+            var btnRt = CreateRect(name, parent, new Vector2(290, 44));
             btnRt.anchorMin = new Vector2(0.5f, 1f);
             btnRt.anchorMax = new Vector2(0.5f, 1f);
             btnRt.anchoredPosition = new Vector2(0f, yPos);
-            btnRt.gameObject.AddComponent<Image>().color = bgColor;
+            ApplyRoundedButton(btnRt.gameObject.AddComponent<Image>(), bgColor);
             var btn = btnRt.gameObject.AddComponent<Button>();
             btn.onClick.AddListener(onClick);
 
@@ -553,66 +568,132 @@ namespace BoatGame.UI
             backdropRt.anchorMax = Vector2.one;
             backdropRt.offsetMin = Vector2.zero;
             backdropRt.offsetMax = Vector2.zero;
-            _boatDialog.AddComponent<Image>().color = new Color(0.02f, 0.05f, 0.09f, 0.78f);
+            _boatDialog.AddComponent<Image>().color = new Color(0.03f, 0.06f, 0.11f, 0.80f);
 
-            var card = CreateRect("BoatDialogCard", _boatDialog.transform, new Vector2(520, 380));
-            card.gameObject.AddComponent<Image>().color = new Color(0.07f, 0.12f, 0.19f, 0.96f);
-
-            var title = CreateLabel("BoatTitle", card, new Vector2(0, -28), 22, TextAnchor.MiddleCenter, new Color(1f, 0.88f, 0.25f));
-            title.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-            title.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            title.rectTransform.sizeDelta = new Vector2(460, 32);
+            var title = CreateLabel("BoatTitle", _boatDialog.transform, new Vector2(0, 272), 30, TextAnchor.MiddleCenter, new Color(1f, 0.88f, 0.25f));
+            title.font = uiFontBold != null ? uiFontBold : _uiFont;
+            title.rectTransform.sizeDelta = new Vector2(720, 44);
             title.fontStyle = FontStyle.Bold;
-            title.text = "SELECT YOUR BOAT";
+            title.text = "CHOOSE YOUR VESSEL";
 
-            var sub = CreateLabel("BoatSub", card, new Vector2(0, -56), 13, TextAnchor.MiddleCenter, new Color(0.75f, 0.88f, 0.96f));
-            sub.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-            sub.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            sub.rectTransform.sizeDelta = new Vector2(460, 22);
-            sub.text = "Step 1 of 2 — Choose a boat before selecting a course";
+            var sub = CreateLabel("BoatSub", _boatDialog.transform, new Vector2(0, 238), 14, TextAnchor.MiddleCenter, new Color(0.80f, 0.90f, 0.98f));
+            sub.rectTransform.sizeDelta = new Vector2(720, 24);
+            sub.text = "Step 1 of 2 — Select a boat class to race";
 
-            string[] boatNames =
+            string[] boatNames = { "J/24", "470", "CLASS40" };
+            string[] boatSubs = { "KEELBOAT • 7.4m • 1400kg", "OLYMPIC DINGHY • 4.7m • 380kg", "OFFSHORE RACER • 12.2m • 4500kg" };
+            Color[] accentColors =
             {
-                "1. J/24 Keelboat",
-                "2. 470 Olympic Dinghy",
-                "3. Class40 Offshore Racer"
+                new Color(1.00f, 0.76f, 0.12f, 1f), // Hi-Fi Gold/Amber
+                new Color(0.18f, 0.78f, 0.98f, 1f), // Electric Cyan
+                new Color(0.96f, 0.32f, 0.26f, 1f)  // Racing Coral
             };
-            string[] boatDescs =
-            {
-                "7.4 m • 1,400 kg • Steady keelboat, high stability",
-                "4.7 m • 380 kg • Light & nimble racing dinghy",
-                "12.2 m • 4,500 kg • Twin-rudder ocean racer, high speed"
-            };
+
+            Sprite slantedMask = CreateSlantedCardSprite(512, 840, 128);
 
             for (int i = 0; i < boatNames.Length; i++)
             {
                 int idx = i;
-                var btnRt = CreateRect($"BoatBtn_{i}", card, new Vector2(450, 74));
-                btnRt.anchorMin = new Vector2(0.5f, 1f);
-                btnRt.anchorMax = new Vector2(0.5f, 1f);
-                btnRt.anchoredPosition = new Vector2(0f, -120f - i * 86f);
+                float xPos = (i - 1) * 305f;
 
-                btnRt.gameObject.AddComponent<Image>().color = new Color(0.12f, 0.22f, 0.34f, 0.95f);
-                var btn = btnRt.gameObject.AddComponent<Button>();
-                var colors = btn.colors;
-                colors.highlightedColor = new Color(0.22f, 0.42f, 0.62f, 1f);
-                colors.pressedColor = new Color(0.16f, 0.32f, 0.48f, 1f);
-                btn.colors = colors;
-                btn.onClick.AddListener(() => OnBoatChosen(idx));
+                // Outer shadow/outline frame
+                var cardRoot = CreateRect($"BoatBtn_{i}", _boatDialog.transform, new Vector2(280, 452));
+                cardRoot.anchoredPosition = new Vector2(xPos, -24f);
 
-                var nameTxt = CreateLabel("Title", btnRt, new Vector2(0, 12), 17, TextAnchor.MiddleCenter, Color.white);
+                var shadowImg = cardRoot.gameObject.AddComponent<Image>();
+                shadowImg.sprite = slantedMask;
+                shadowImg.color = new Color(0.04f, 0.06f, 0.09f, 0.98f);
+
+                // Inner clipped card
+                var innerRt = CreateRect("CardInner", cardRoot, new Vector2(266, 438));
+                var innerImg = innerRt.gameObject.AddComponent<Image>();
+                innerImg.sprite = slantedMask;
+                innerImg.color = accentColors[i];
+                var mask = innerRt.gameObject.AddComponent<Mask>();
+                mask.showMaskGraphic = true;
+
+                // Cover render image (bow-POV tacking)
+                if (boatCardSprites != null && i < boatCardSprites.Length && boatCardSprites[i] != null)
+                {
+                    var coverRt = CreateRect("CoverRender", innerRt, new Vector2(300, 450));
+                    var coverImg = coverRt.gameObject.AddComponent<Image>();
+                    coverImg.sprite = boatCardSprites[i];
+                    coverImg.preserveAspect = true;
+                    coverImg.raycastTarget = false;
+                }
+
+                // Bottom dark angled label strip
+                var footerRt = CreateRect("Footer", innerRt, new Vector2(270, 74));
+                footerRt.anchorMin = new Vector2(0.5f, 0f);
+                footerRt.anchorMax = new Vector2(0.5f, 0f);
+                footerRt.pivot = new Vector2(0.5f, 0f);
+                footerRt.anchoredPosition = new Vector2(0f, 0f);
+                var footerImg = footerRt.gameObject.AddComponent<Image>();
+                footerImg.color = new Color(0.05f, 0.08f, 0.13f, 0.88f);
+                footerImg.raycastTarget = false;
+
+                // Accent bar on footer top
+                var barRt = CreateRect("AccentBar", footerRt, new Vector2(270, 5));
+                barRt.anchorMin = new Vector2(0.5f, 1f);
+                barRt.anchorMax = new Vector2(0.5f, 1f);
+                barRt.pivot = new Vector2(0.5f, 1f);
+                barRt.anchoredPosition = Vector2.zero;
+                var barImg = barRt.gameObject.AddComponent<Image>();
+                barImg.color = accentColors[i];
+                barImg.raycastTarget = false;
+
+                var nameTxt = CreateLabel("Title", footerRt, new Vector2(-12f, 14f), 22, TextAnchor.MiddleCenter, Color.white);
+                nameTxt.font = uiFontBold != null ? uiFontBold : _uiFont;
                 nameTxt.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
                 nameTxt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                nameTxt.rectTransform.sizeDelta = new Vector2(420, 24);
+                nameTxt.rectTransform.sizeDelta = new Vector2(230, 30);
                 nameTxt.fontStyle = FontStyle.Bold;
+                nameTxt.raycastTarget = false;
                 nameTxt.text = boatNames[i];
 
-                var descTxt = CreateLabel("Desc", btnRt, new Vector2(0, -14), 12, TextAnchor.MiddleCenter, new Color(0.70f, 0.86f, 0.96f));
+                var descTxt = CreateLabel("Desc", footerRt, new Vector2(-16f, -13f), 11, TextAnchor.MiddleCenter, new Color(0.78f, 0.88f, 0.96f));
                 descTxt.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
                 descTxt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                descTxt.rectTransform.sizeDelta = new Vector2(420, 20);
-                descTxt.text = boatDescs[i];
+                descTxt.rectTransform.sizeDelta = new Vector2(230, 20);
+                descTxt.raycastTarget = false;
+                descTxt.text = boatSubs[i];
+
+                var btn = cardRoot.gameObject.AddComponent<Button>();
+                btn.targetGraphic = shadowImg;
+                var colors = btn.colors;
+                colors.normalColor = new Color(0.04f, 0.06f, 0.09f, 0.98f);
+                colors.highlightedColor = accentColors[i];
+                colors.pressedColor = Color.white;
+                btn.colors = colors;
+                btn.onClick.AddListener(() => OnBoatChosen(idx));
             }
+        }
+
+        private static Sprite CreateSlantedCardSprite(int width, int height, int skewPx)
+        {
+            var tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+
+            for (int y = 0; y < height; y++)
+            {
+                float ny = y / (float)(height - 1);
+                float leftX = ny * skewPx;
+                float rightX = (width - skewPx) + ny * skewPx;
+
+                for (int x = 0; x < width; x++)
+                {
+                    float dLeft = x - leftX;
+                    float dRight = rightX - x;
+                    float dBottom = y;
+                    float dTop = (height - 1) - y;
+                    float edgeDist = Mathf.Min(Mathf.Min(dLeft, dRight), Mathf.Min(dBottom, dTop));
+                    float alpha = Mathf.Clamp01(edgeDist + 0.5f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f));
         }
 
         private void OnBoatChosen(int boatIndex)
@@ -648,8 +729,8 @@ namespace BoatGame.UI
             _capsizeDialog = new GameObject("CapsizeDialog", typeof(RectTransform));
             _capsizeDialog.transform.SetParent(canvasTransform, false);
             var cardRt = _capsizeDialog.GetComponent<RectTransform>();
-            cardRt.sizeDelta = new Vector2(440, 210);
-            _capsizeDialog.AddComponent<Image>().color = new Color(0.14f, 0.04f, 0.05f, 0.94f);
+            cardRt.sizeDelta = new Vector2(450, 218);
+            ApplyFrostedGlass(_capsizeDialog.AddComponent<Image>(), new Color(0.22f, 0.06f, 0.08f, 0.84f));
 
             _capsizeDialogTitle = CreateLabel("CapsizeTitle", cardRt, new Vector2(0, -32), 22, TextAnchor.MiddleCenter, new Color(1f, 0.35f, 0.30f));
             _capsizeDialogTitle.rectTransform.anchorMin = new Vector2(0.5f, 1f);
@@ -663,11 +744,11 @@ namespace BoatGame.UI
             _capsizeDialogBody.rectTransform.anchorMax = new Vector2(0.5f, 1f);
             _capsizeDialogBody.rectTransform.sizeDelta = new Vector2(400, 56);
 
-            var btnRt = CreateRect("RestartBtn", cardRt, new Vector2(220, 42));
+            var btnRt = CreateRect("RestartBtn", cardRt, new Vector2(228, 44));
             btnRt.anchorMin = new Vector2(0.5f, 1f);
             btnRt.anchorMax = new Vector2(0.5f, 1f);
-            btnRt.anchoredPosition = new Vector2(0, -162);
-            btnRt.gameObject.AddComponent<Image>().color = new Color(0.75f, 0.18f, 0.18f, 1f);
+            btnRt.anchoredPosition = new Vector2(0, -166);
+            ApplyRoundedButton(btnRt.gameObject.AddComponent<Image>(), new Color(0.78f, 0.20f, 0.22f, 0.92f));
             var btn = btnRt.gameObject.AddComponent<Button>();
             btn.onClick.AddListener(() =>
             {
@@ -701,59 +782,192 @@ namespace BoatGame.UI
             backdropRt.anchorMax = Vector2.one;
             backdropRt.offsetMin = Vector2.zero;
             backdropRt.offsetMax = Vector2.zero;
-            _courseDialog.AddComponent<Image>().color = new Color(0.02f, 0.05f, 0.09f, 0.72f);
+            _courseDialog.AddComponent<Image>().color = new Color(0.02f, 0.05f, 0.09f, 0.78f);
 
-            var card = CreateRect("DialogCard", _courseDialog.transform, new Vector2(540, 470));
-            card.gameObject.AddComponent<Image>().color = new Color(0.07f, 0.12f, 0.19f, 0.96f);
+            var card = CreateRect("DialogCard", _courseDialog.transform, new Vector2(960, 620));
+            ApplyFrostedGlass(card.gameObject.AddComponent<Image>(), new Color(0.08f, 0.14f, 0.22f, 0.82f));
 
-            var title = CreateLabel("DialogTitle", card, new Vector2(0, -28), 22, TextAnchor.MiddleCenter, new Color(1f, 0.88f, 0.25f));
+            var title = CreateLabel("DialogTitle", card, new Vector2(0, -30), 26, TextAnchor.MiddleCenter, new Color(1f, 0.88f, 0.25f));
+            title.font = uiFontBold != null ? uiFontBold : _uiFont;
             title.rectTransform.anchorMin = new Vector2(0.5f, 1f);
             title.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            title.rectTransform.sizeDelta = new Vector2(480, 32);
+            title.rectTransform.sizeDelta = new Vector2(720, 36);
             title.fontStyle = FontStyle.Bold;
             title.text = "SELECT SAILING COURSE";
 
-            var sub = CreateLabel("DialogSub", card, new Vector2(0, -56), 13, TextAnchor.MiddleCenter, new Color(0.75f, 0.88f, 0.96f));
+            var sub = CreateLabel("DialogSub", card, new Vector2(0, -58), 13, TextAnchor.MiddleCenter, new Color(0.75f, 0.88f, 0.96f));
             sub.rectTransform.anchorMin = new Vector2(0.5f, 1f);
             sub.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            sub.rectTransform.sizeDelta = new Vector2(480, 22);
-            sub.text = "Choose a course to begin (W/S Speed • A/D Rudder • C Camera)";
+            sub.rectTransform.sizeDelta = new Vector2(720, 22);
+            sub.text = "Step 2 of 2 — Pick a route by its course map";
 
+            Color[] courseAccents =
+            {
+                new Color(0.25f, 0.85f, 0.98f, 1f), // Harbor Triangle - Cyan
+                new Color(1.00f, 0.78f, 0.20f, 1f), // Windward Sprint - Gold
+                new Color(0.35f, 0.94f, 0.58f, 1f), // Archipelago Slalom - Emerald
+                new Color(0.72f, 0.52f, 1.00f, 1f), // Outer Sea Marathon - Violet
+                new Color(0.98f, 0.40f, 0.32f, 1f)  // Crosswind Gauntlet - Coral
+            };
+
+            Sprite discSprite = CreateDiscSprite(32);
+            Sprite slantedTile = CreateSlantedCardSprite(420, 320, 64);
             var courses = SailingCourseManager.Courses;
+
+            // 2-row slanted tile layout: Row 1 has 3 cards, Row 2 has 2 cards centered
             for (int i = 0; i < courses.Length; i++)
             {
                 int idx = i;
-                var btnRt = CreateRect($"CourseBtn_{i}", card, new Vector2(470, 64));
+                bool isRow1 = i < 3;
+                float xPos = isRow1 ? (i - 1) * 300f : (i == 3 ? -150f : 150f);
+                float yPos = isRow1 ? -198f : -440f;
+
+                // Outer slanted outline/shadow frame
+                var btnRt = CreateRect($"CourseBtn_{i}", card, new Vector2(284, 224));
                 btnRt.anchorMin = new Vector2(0.5f, 1f);
                 btnRt.anchorMax = new Vector2(0.5f, 1f);
-                btnRt.anchoredPosition = new Vector2(0f, -112f - i * 74f);
+                btnRt.anchoredPosition = new Vector2(xPos, yPos);
 
                 var btnImg = btnRt.gameObject.AddComponent<Image>();
-                btnImg.color = new Color(0.12f, 0.22f, 0.34f, 0.95f);
+                btnImg.sprite = slantedTile;
+                btnImg.color = new Color(0.04f, 0.06f, 0.09f, 0.98f);
 
-                var btn = btnRt.gameObject.AddComponent<Button>();
-                var colors = btn.colors;
-                colors.highlightedColor = new Color(0.22f, 0.42f, 0.62f, 1f);
-                colors.pressedColor = new Color(0.16f, 0.32f, 0.48f, 1f);
-                btn.colors = colors;
-                btn.onClick.AddListener(() => OnCourseChosen(idx));
+                // Inner slanted clipped card
+                var innerRt = CreateRect("CardInner", btnRt, new Vector2(272, 212));
+                var innerImg = innerRt.gameObject.AddComponent<Image>();
+                innerImg.sprite = slantedTile;
+                innerImg.color = new Color(0.04f, 0.12f, 0.21f, 0.96f);
+                var mask = innerRt.gameObject.AddComponent<Mask>();
+                mask.showMaskGraphic = true;
 
-                var nameTxt = CreateLabel("Title", btnRt, new Vector2(0, 10), 16, TextAnchor.MiddleCenter, Color.white);
+                // Mini-map preview inset (tilted/masked inside slanted tile)
+                var mapPreview = CreateRect("MiniMapPreview", innerRt, new Vector2(250, 152));
+                mapPreview.anchorMin = new Vector2(0.5f, 1f);
+                mapPreview.anchorMax = new Vector2(0.5f, 1f);
+                mapPreview.pivot = new Vector2(0.5f, 1f);
+                mapPreview.anchoredPosition = new Vector2(8f, -6f);
+                var mapBg = mapPreview.gameObject.AddComponent<Image>();
+                mapBg.color = new Color(0.03f, 0.11f, 0.19f, 0.95f);
+                mapBg.raycastTarget = false;
+
+                // Subtle boundary ring inside preview
+                var ringRt = CreateRect("PreviewRing", mapPreview, new Vector2(122, 122));
+                var ringImg = ringRt.gameObject.AddComponent<Image>();
+                ringImg.sprite = CreateRingSprite(128, 2);
+                ringImg.color = new Color(0.45f, 0.72f, 0.90f, 0.22f);
+                ringImg.raycastTarget = false;
+
+                DrawCoursePreviewRoute(mapPreview, courses[i].waypoints, courseAccents[i], discSprite);
+
+                // Bottom dark angled footer with accent strip & title only (no subheading)
+                var footerRt = CreateRect("Footer", innerRt, new Vector2(280, 56));
+                footerRt.anchorMin = new Vector2(0.5f, 0f);
+                footerRt.anchorMax = new Vector2(0.5f, 0f);
+                footerRt.pivot = new Vector2(0.5f, 0f);
+                footerRt.anchoredPosition = Vector2.zero;
+                var footerImg = footerRt.gameObject.AddComponent<Image>();
+                footerImg.color = new Color(0.05f, 0.08f, 0.13f, 0.90f);
+                footerImg.raycastTarget = false;
+
+                var barRt = CreateRect("AccentBar", footerRt, new Vector2(280, 4));
+                barRt.anchorMin = new Vector2(0.5f, 1f);
+                barRt.anchorMax = new Vector2(0.5f, 1f);
+                barRt.pivot = new Vector2(0.5f, 1f);
+                barRt.anchoredPosition = Vector2.zero;
+                var barImg = barRt.gameObject.AddComponent<Image>();
+                barImg.color = courseAccents[i];
+                barImg.raycastTarget = false;
+
+                var nameTxt = CreateLabel("Title", footerRt, new Vector2(-10f, 0f), 16, TextAnchor.MiddleCenter, Color.white);
+                nameTxt.font = uiFontBold != null ? uiFontBold : _uiFont;
                 nameTxt.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
                 nameTxt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                nameTxt.rectTransform.sizeDelta = new Vector2(440, 24);
+                nameTxt.rectTransform.sizeDelta = new Vector2(230, 30);
                 nameTxt.fontStyle = FontStyle.Bold;
+                nameTxt.raycastTarget = false;
                 nameTxt.text = $"{i + 1}. {courses[i].name}";
 
-                var descTxt = CreateLabel("Desc", btnRt, new Vector2(0, -13), 12, TextAnchor.MiddleCenter, new Color(0.70f, 0.86f, 0.96f));
-                descTxt.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-                descTxt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                descTxt.rectTransform.sizeDelta = new Vector2(440, 20);
-                descTxt.text = courses[i].description;
+                var btn = btnRt.gameObject.AddComponent<Button>();
+                btn.targetGraphic = btnImg;
+                var colors = btn.colors;
+                colors.normalColor = new Color(0.04f, 0.06f, 0.09f, 0.98f);
+                colors.highlightedColor = courseAccents[i];
+                colors.pressedColor = Color.white;
+                btn.colors = colors;
+                btn.onClick.AddListener(() => OnCourseChosen(idx));
             }
+
+            // Back to Boat Selection button
+            var backRt = CreateRect("BackToBoatBtn", card, new Vector2(210, 36));
+            backRt.anchorMin = new Vector2(0.5f, 0f);
+            backRt.anchorMax = new Vector2(0.5f, 0f);
+            backRt.anchoredPosition = new Vector2(0f, 28f);
+            ApplyRoundedButton(backRt.gameObject.AddComponent<Image>(), new Color(0.16f, 0.24f, 0.36f, 0.92f));
+            var backBtn = backRt.gameObject.AddComponent<Button>();
+            backBtn.onClick.AddListener(() =>
+            {
+                _courseDialog.SetActive(false);
+                if (_boatDialog != null) _boatDialog.SetActive(true);
+            });
+            var backTxt = CreateLabel("BackTxt", backRt, Vector2.zero, 13, TextAnchor.MiddleCenter, Color.white);
+            backTxt.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+            backTxt.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            backTxt.rectTransform.sizeDelta = new Vector2(190, 26);
+            backTxt.fontStyle = FontStyle.Bold;
+            backTxt.text = "← Change Boat";
 
             // Hidden until the player chooses a boat
             _courseDialog.SetActive(false);
+        }
+
+        private static void DrawCoursePreviewRoute(RectTransform mapPreview, Vector3[] waypoints, Color accent, Sprite discSprite)
+        {
+            if (waypoints == null || waypoints.Length == 0) return;
+
+            // Fit route cleanly inside 220x114 inner area
+            float maxExtent = 220f;
+            for (int i = 0; i < waypoints.Length; i++)
+            {
+                maxExtent = Mathf.Max(maxExtent, Mathf.Abs(waypoints[i].x), Mathf.Abs(waypoints[i].z));
+            }
+            float scale = 52f / maxExtent;
+
+            Vector2 prev = Vector2.zero;
+            for (int i = 0; i < waypoints.Length; i++)
+            {
+                Vector2 pt = new Vector2(waypoints[i].x * scale, waypoints[i].z * scale);
+
+                var leg = CreateRect($"PreviewLeg_{i}", mapPreview, new Vector2(Vector2.Distance(prev, pt), 2.5f));
+                leg.anchoredPosition = (prev + pt) * 0.5f;
+                float angle = Mathf.Atan2(pt.y - prev.y, pt.x - prev.x) * Mathf.Rad2Deg;
+                leg.localRotation = Quaternion.Euler(0f, 0f, angle);
+                var legImg = leg.gameObject.AddComponent<Image>();
+                legImg.color = new Color(accent.r, accent.g, accent.b, 0.65f);
+                legImg.raycastTarget = false;
+
+                prev = pt;
+            }
+
+            // Start dot (cyan)
+            var startDot = CreateRect("StartDot", mapPreview, new Vector2(8, 8));
+            startDot.anchoredPosition = Vector2.zero;
+            var sImg = startDot.gameObject.AddComponent<Image>();
+            sImg.sprite = discSprite;
+            sImg.color = new Color(0.35f, 0.95f, 1f, 1f);
+            sImg.raycastTarget = false;
+
+            // Waypoint dots
+            for (int i = 0; i < waypoints.Length; i++)
+            {
+                Vector2 pt = new Vector2(waypoints[i].x * scale, waypoints[i].z * scale);
+                bool isFinish = i == waypoints.Length - 1;
+                var dot = CreateRect($"WpDot_{i}", mapPreview, isFinish ? new Vector2(9, 9) : new Vector2(7, 7));
+                dot.anchoredPosition = pt;
+                var dImg = dot.gameObject.AddComponent<Image>();
+                dImg.sprite = discSprite;
+                dImg.color = isFinish ? new Color(0.30f, 0.95f, 0.45f, 1f) : Color.white;
+                dImg.raycastTarget = false;
+            }
         }
 
         private void OnCourseChosen(int courseIndex)
@@ -775,12 +989,12 @@ namespace BoatGame.UI
 
         private void BuildTopHealthScore(Transform canvasTransform)
         {
-            var topPanel = CreateRect("TopHealthScorePanel", canvasTransform, new Vector2(400, 68));
+            var topPanel = CreateRect("TopHealthScorePanel", canvasTransform, new Vector2(410, 72));
             topPanel.anchorMin = new Vector2(0.5f, 1f);
             topPanel.anchorMax = new Vector2(0.5f, 1f);
             topPanel.pivot = new Vector2(0.5f, 1f);
             topPanel.anchoredPosition = new Vector2(0f, -16f);
-            topPanel.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.09f, 0.14f, 0.78f);
+            ApplyFrostedGlass(topPanel.gameObject.AddComponent<Image>(), new Color(0.08f, 0.14f, 0.22f, 0.72f));
 
             _healthText = CreateLabel("HealthText", topPanel, new Vector2(-88, -18), 14, TextAnchor.MiddleLeft, Color.white);
             _healthText.rectTransform.anchorMin = new Vector2(0.5f, 1f);
@@ -816,12 +1030,12 @@ namespace BoatGame.UI
 
         private void BuildLeftMinimap(Transform canvasTransform)
         {
-            var mapPanel = CreateRect("LeftMapPanel", canvasTransform, new Vector2(232, 310));
+            var mapPanel = CreateRect("LeftMapPanel", canvasTransform, new Vector2(236, 314));
             mapPanel.anchorMin = new Vector2(0f, 0.5f);
             mapPanel.anchorMax = new Vector2(0f, 0.5f);
             mapPanel.pivot = new Vector2(0f, 0.5f);
             mapPanel.anchoredPosition = new Vector2(24f, 0f);
-            mapPanel.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.09f, 0.14f, 0.78f);
+            ApplyFrostedGlass(mapPanel.gameObject.AddComponent<Image>(), new Color(0.08f, 0.14f, 0.22f, 0.72f));
 
             var title = CreateLabel("MapHeader", mapPanel, new Vector2(0, -18), 14, TextAnchor.MiddleCenter, new Color(0.75f, 0.9f, 1f));
             title.rectTransform.anchorMin = new Vector2(0.5f, 1f);
@@ -889,6 +1103,54 @@ namespace BoatGame.UI
             txt.alignment = align;
             txt.color = color;
             return txt;
+        }
+
+        private void ApplyFrostedGlass(Image img, Color tint)
+        {
+            if (img == null) return;
+            img.sprite = _roundedRectSprite;
+            img.type = Image.Type.Sliced;
+            img.color = tint;
+            if (frostedGlassMaterial != null)
+                img.material = frostedGlassMaterial;
+        }
+
+        private void ApplyRoundedButton(Image img, Color tint)
+        {
+            if (img == null) return;
+            img.sprite = _roundedPillSprite;
+            img.type = Image.Type.Sliced;
+            img.color = tint;
+            if (frostedGlassMaterial != null)
+                img.material = frostedGlassMaterial;
+        }
+
+        private static Sprite CreateRoundedRectSprite(int size, int radius, float borderWidth)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+
+            float half = size * 0.5f;
+            float innerHalf = half - radius;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = Mathf.Max(Mathf.Abs(x + 0.5f - half) - innerHalf, 0f);
+                    float dy = Mathf.Max(Mathf.Abs(y + 0.5f - half) - innerHalf, 0f);
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy) - radius;
+
+                    float alpha = Mathf.Clamp01(0.5f - dist);
+                    // Red channel encodes interior (1) vs outer border rim (0) for frosted glass rim highlight
+                    float rimMask = Mathf.Clamp01((-dist - borderWidth) * 0.5f + 0.5f);
+                    tex.SetPixel(x, y, new Color(rimMask, 1f, 1f, alpha));
+                }
+            }
+            tex.Apply();
+            Vector4 border = new Vector4(radius, radius, radius, radius);
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, border);
         }
 
         private static Sprite CreateRingSprite(int size, int thickness)

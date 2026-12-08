@@ -26,9 +26,9 @@ Material:
     m_Ints: []
     m_Floats:
     - _FresnelPower: 4
-    - _SimTime: 28.905703
+    - _SimTime: 122.36601
     - _Smoothness: 0.88
-    - _TideOffset: 0.29620472
+    - _TideOffset: -0.3165125
     - _WindChopScale: 1
     m_Colors:
     - _DeepColor: {r: 0.02, g: 0.11999995, b: 0.23999995, a: 1}

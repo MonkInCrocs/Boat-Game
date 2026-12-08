@@ -33,6 +33,7 @@ namespace BoatGame.Environment
         public GameObject j24Prefab;
         public GameObject boat470Prefab;
         public GameObject class40Prefab;
+        public GameObject[] obstaclePrefabs;
         public float captureRadius = 24f;
         public List<CourseMark> marks = new List<CourseMark>();
 
@@ -242,6 +243,58 @@ namespace BoatGame.Environment
             CourseCompleted = false;
             ElapsedTime = 0f;
             RefreshMarkVisuals();
+            SpawnCourseObstacles(coords);
+        }
+
+        private void SpawnCourseObstacles(Vector3[] waypoints)
+        {
+            var oldObs = GameObject.Find("CourseObstacles");
+            if (oldObs != null) Destroy(oldObs);
+
+            if (obstaclePrefabs == null || obstaclePrefabs.Length == 0 || waypoints == null || waypoints.Length == 0)
+                return;
+
+            var obsRoot = new GameObject("CourseObstacles");
+            var rng = new System.Random(SelectedCourseIndex * 101 + 7);
+            int idx = 0;
+
+            // Place 4-5 obstacles along each leg (from spawn -> Mark 1, and Mark i -> Mark i+1)
+            Vector3 prev = Vector3.zero;
+            for (int leg = 0; leg < waypoints.Length; leg++)
+            {
+                Vector3 next = waypoints[leg];
+                Vector3 legVec = next - prev;
+                legVec.y = 0f;
+                float legLen = legVec.magnitude;
+                if (legLen > 60f)
+                {
+                    Vector3 dir = legVec / legLen;
+                    Vector3 perp = Vector3.Cross(Vector3.up, dir);
+                    int count = Mathf.Clamp(Mathf.RoundToInt(legLen / 55f), 3, 6);
+
+                    for (int k = 1; k <= count; k++)
+                    {
+                        float t = k / (float)(count + 1);
+                        // Keep clear of spawn (0,0,0) and mark capture zones
+                        if (leg == 0 && t * legLen < 35f) continue;
+                        if (t * legLen < 24f || (1f - t) * legLen < 24f) continue;
+
+                        float sideSign = (k % 2 == 0) ? 1f : -1f;
+                        float lateral = sideSign * Mathf.Lerp(4f, 18f, (float)rng.NextDouble());
+                        Vector3 pos = Vector3.Lerp(prev, next, t) + perp * lateral;
+                        pos.y = 0f;
+
+                        var prefab = obstaclePrefabs[idx % obstaclePrefabs.Length];
+                        if (prefab != null)
+                        {
+                            var inst = Instantiate(prefab, pos, Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f), obsRoot.transform);
+                            inst.name = $"{prefab.name}_L{leg + 1}_{k}";
+                        }
+                        idx++;
+                    }
+                }
+                prev = next;
+            }
         }
 
         private void CreateMaterials()

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 namespace BoatGame.Boat
@@ -32,6 +33,16 @@ namespace BoatGame.Boat
         public float followSmooth = 6f;
 
         private float _yawOffset;
+
+        private void Awake()
+        {
+            var cam = GetComponent<Camera>();
+            if (cam != null)
+            {
+                cam.nearClipPlane = 0.4f;
+                cam.farClipPlane = 3000f;
+            }
+        }
 
         public string ModeLabel => mode switch
         {
@@ -81,7 +92,12 @@ namespace BoatGame.Boat
             var mouse = Mouse.current;
             if (mouse != null)
             {
-                if (mouse.rightButton.isPressed || mouse.middleButton.isPressed)
+                bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+                bool dragOrbit = (!overUI && mouse.leftButton.isPressed)
+                    || mouse.rightButton.isPressed
+                    || mouse.middleButton.isPressed;
+
+                if (dragOrbit)
                 {
                     Vector2 delta = mouse.delta.ReadValue();
                     _yawOffset += delta.x * orbitSensitivity;
@@ -93,6 +109,13 @@ namespace BoatGame.Boat
                 {
                     distance = Mathf.Clamp(distance - Mathf.Sign(scroll) * zoomSensitivity, minDistance, maxDistance);
                 }
+            }
+
+            var kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.qKey.isPressed) _yawOffset -= 75f * Time.deltaTime;
+                if (kb.eKey.isPressed) _yawOffset += 75f * Time.deltaTime;
             }
 
             float targetYaw = target.eulerAngles.y + _yawOffset;
