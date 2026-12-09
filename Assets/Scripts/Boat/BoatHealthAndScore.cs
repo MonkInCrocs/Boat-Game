@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using BoatGame.Environment;
+using BoatGame.Networking;
 
 namespace BoatGame.Boat
 {
@@ -33,15 +34,19 @@ namespace BoatGame.Boat
 
         public float CurrentHealth { get; private set; }
         public int Score { get; private set; }
+        public int CrashCount { get; private set; }
         public bool IsCapsized { get; private set; }
         public bool IsWrecked { get; private set; }
         public string LastEventMessage { get; private set; }
         public Color LastEventColor { get; private set; } = Color.white;
         public float LastEventTime { get; private set; } = -10f;
+        public event System.Action OnRunSubmitted;
 
         private float _lastBuoyHitTime = -10f;
         private float _resetGraceUntil = -10f;
         private float _fractionalPoints;
+        private bool _wasCapsized;
+        private bool _runSubmitted;
         private Rigidbody _rb;
 
         private void Awake()
@@ -64,6 +69,11 @@ namespace BoatGame.Boat
             float dt = Time.deltaTime;
             float absHeel = Mathf.Abs(physics.HeelAngleDeg);
             IsCapsized = Time.time >= _resetGraceUntil && absHeel >= capsizeAngleDeg;
+            if (IsCapsized && !_wasCapsized)
+            {
+                CrashCount++;
+            }
+            _wasCapsized = IsCapsized;
 
             if (IsCapsized)
             {
@@ -117,6 +127,7 @@ namespace BoatGame.Boat
 
                 Score = Mathf.Max(0, Score - obstacle.scorePenalty);
                 CurrentHealth = Mathf.Max(0f, CurrentHealth - obstacle.healthDamage);
+                CrashCount++;
                 TriggerEvent($"OBSTACLE HIT! -{obstacle.scorePenalty} pts (-{obstacle.healthDamage:F0} HP)", new Color(1f, 0.45f, 0.2f));
 
                 if (CurrentHealth <= 0f)
@@ -134,6 +145,7 @@ namespace BoatGame.Boat
 
                 Score = Mathf.Max(0, Score - buoyHitScorePenalty);
                 CurrentHealth = Mathf.Max(0f, CurrentHealth - buoyHitHealthDamage);
+                CrashCount++;
                 TriggerEvent($"BUOY HIT! -{buoyHitScorePenalty} pts (-{buoyHitHealthDamage:F0} HP)", new Color(1f, 0.45f, 0.2f));
 
                 if (CurrentHealth <= 0f)
@@ -151,6 +163,7 @@ namespace BoatGame.Boat
                 physics.isInvertedCapsize = true;
 
             TriggerEvent("BOAT CAPSIZED! Hull Health 0 — Press R to Restart", new Color(1f, 0.2f, 0.2f));
+            SubmitCurrentRun(false);
         }
 
         public void AwardMarkRounded(bool isFinalFinish, float elapsedTime)
@@ -164,6 +177,7 @@ namespace BoatGame.Boat
                 int total = courseFinishBonus + healthBonus + timeBonus;
                 Score += total;
                 TriggerEvent($"COURSE COMPLETE! +{total} pts (Time & Hull Bonus)", new Color(0.3f, 1f, 0.55f));
+                SubmitCurrentRun(true, elapsedTime);
             }
             else
             {
@@ -172,11 +186,32 @@ namespace BoatGame.Boat
             }
         }
 
+        public void SubmitCurrentRun(bool completed, float overrideElapsedTime = -1f)
+        {
+            if (_runSubmitted) return;
+            var client = SupabaseScoreboardClient.Instance;
+            if (client == null || string.IsNullOrEmpty(client.PlayerUid)) return;
+
+            var courseMgr = SailingCourseManager.Instance;
+            if (courseMgr == null || !courseMgr.CourseSelected) return;
+
+            _runSubmitted = true;
+            string courseName = SailingCourseManager.Courses[Mathf.Clamp(courseMgr.SelectedCourseIndex, 0, SailingCourseManager.Courses.Length - 1)].name;
+            string[] boatNames = { "J/24", "470", "Class40" };
+            string boatClass = boatNames[Mathf.Clamp(courseMgr.SelectedBoatIndex, 0, boatNames.Length - 1)];
+            float elapsed = overrideElapsedTime >= 0f ? overrideElapsedTime : courseMgr.ElapsedTime;
+
+            client.SubmitRun(courseName, boatClass, Score, elapsed, CrashCount, completed, () => OnRunSubmitted?.Invoke());
+        }
+
         public void ResetBoatAndStats()
         {
             CurrentHealth = maxHealth;
             Score = 0;
+            CrashCount = 0;
             _fractionalPoints = 0f;
+            _wasCapsized = false;
+            _runSubmitted = false;
             IsCapsized = false;
             IsWrecked = false;
             _resetGraceUntil = Time.time + 1.0f;
