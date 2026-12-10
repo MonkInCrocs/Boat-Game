@@ -903,6 +903,10 @@ MonoBehaviour:
   - {fileID: 21300000, guid: bf6eedf3392354bf4ad7b26ca28e4f14, type: 3}
   - {fileID: 21300000, guid: 41ae2d8bab74b4f97badb64e3d25df15, type: 3}
   - {fileID: 21300000, guid: d67c52cd611dd4e7ab195c41fee74591, type: 3}
+  instructionsGuideSprite: {fileID: 0}
+  forceMobileUI: 0
+  boatWheelPrefab: {fileID: 919132149155446097, guid: 01a7f8f6d1b214a939a8fd4c7b8997f4, type: 3}
+  boatThrottlePrefab: {fileID: 919132149155446097, guid: e086bb2e1f202485e9ee3312ea9883ad, type: 3}
 --- !u!114 &628020505
 MonoBehaviour:
   m_ObjectHideFlags: 0

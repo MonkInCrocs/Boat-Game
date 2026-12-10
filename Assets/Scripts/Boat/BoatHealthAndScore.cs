@@ -1,5 +1,7 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using BoatGame.Environment;
 using BoatGame.Networking;
 
@@ -58,7 +60,7 @@ namespace BoatGame.Boat
 
         private void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
+            if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame && !IsTypingInUiInput())
             {
                 ResetBoatAndStats();
                 return;
@@ -102,6 +104,14 @@ namespace BoatGame.Boat
                 }
                 CommitFractionalPoints();
             }
+        }
+
+        private static bool IsTypingInUiInput()
+        {
+            var es = EventSystem.current;
+            if (es == null || es.currentSelectedGameObject == null) return false;
+            var input = es.currentSelectedGameObject.GetComponent<InputField>();
+            return input != null && input.isFocused;
         }
 
         private void CommitFractionalPoints()

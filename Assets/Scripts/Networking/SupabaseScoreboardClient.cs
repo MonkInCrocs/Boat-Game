@@ -110,6 +110,11 @@ namespace BoatGame.Networking
             DontDestroyOnLoad(gameObject);
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
         public static string GenerateRandomAlphanumericUid()
         {
             const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -389,6 +394,7 @@ namespace BoatGame.Networking
 
         private void ApplyHeaders(UnityWebRequest req)
         {
+            req.timeout = 12;
             req.SetRequestHeader("apikey", publishableKey);
             req.SetRequestHeader("Authorization", "Bearer " + publishableKey);
             req.SetRequestHeader("Content-Type", "application/json");

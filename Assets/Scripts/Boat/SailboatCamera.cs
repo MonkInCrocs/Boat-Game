@@ -57,6 +57,12 @@ namespace BoatGame.Boat
         {
             var kb = Keyboard.current;
             if (kb == null) return;
+            var es = EventSystem.current;
+            if (es != null && es.currentSelectedGameObject != null)
+            {
+                var input = es.currentSelectedGameObject.GetComponent<UnityEngine.UI.InputField>();
+                if (input != null && input.isFocused) return;
+            }
 
             if (kb.cKey.wasPressedThisFrame)
                 mode = (CameraMode)(((int)mode + 1) % 4);

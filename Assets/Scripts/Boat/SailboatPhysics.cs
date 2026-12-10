@@ -38,6 +38,10 @@ namespace BoatGame.Boat
         public float rightingTorqueStrength = 12000f;
         [HideInInspector] public float rightingTorqueScale = 1f;
         [HideInInspector] public bool isInvertedCapsize;
+        [HideInInspector] public bool hasExternalWheelInput;
+        [HideInInspector] public float externalWheelTargetNormalized;
+        [HideInInspector] public bool hasExternalThrottleInput;
+        [HideInInspector] public float externalThrottleTarget;
         public float heelRollDamping = 3800f;
         public float yawDamping = 3500f;
         public float pitchDamping = 3000f;
@@ -116,34 +120,51 @@ namespace BoatGame.Boat
         private void ReadPlayerInput()
         {
             var kb = Keyboard.current;
-            if (kb == null) return;
 
-            // Rudder: A/D or Left/Right Arrow
-            float steerInput = 0f;
-            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) steerInput -= 1f;
-            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) steerInput += 1f;
-
-            if (Mathf.Abs(steerInput) > 0.01f)
+            // Rudder: Mobile Spin Wheel OR Keyboard A/D / Left/Right Arrow
+            if (hasExternalWheelInput)
             {
-                RudderAngle = Mathf.Clamp(
-                    RudderAngle + steerInput * rudderTurnRate * Time.deltaTime,
-                    -maxRudderAngle,
-                    maxRudderAngle
-                );
+                float targetAngle = Mathf.Clamp(externalWheelTargetNormalized, -1f, 1f) * maxRudderAngle;
+                RudderAngle = Mathf.MoveTowards(RudderAngle, targetAngle, rudderTurnRate * 2.5f * Time.deltaTime);
             }
             else
             {
-                RudderAngle = Mathf.MoveTowards(RudderAngle, 0f, rudderAutoCenterRate * Time.deltaTime);
+                float steerInput = 0f;
+                if (kb != null)
+                {
+                    if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) steerInput -= 1f;
+                    if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) steerInput += 1f;
+                }
+
+                if (Mathf.Abs(steerInput) > 0.01f)
+                {
+                    RudderAngle = Mathf.Clamp(
+                        RudderAngle + steerInput * rudderTurnRate * Time.deltaTime,
+                        -maxRudderAngle,
+                        maxRudderAngle
+                    );
+                }
+                else
+                {
+                    RudderAngle = Mathf.MoveTowards(RudderAngle, 0f, rudderAutoCenterRate * Time.deltaTime);
+                }
             }
 
-            // Speed / Throttle: W/S or Up/Down Arrow (W/Up = faster, S/Down = slow/reverse)
-            float throttleInput = 0f;
-            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) throttleInput += 1f;
-            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) throttleInput -= 1f;
-
-            if (Mathf.Abs(throttleInput) > 0.01f)
+            // Speed / Throttle: Mobile Throttle Lever OR Keyboard W/S / Up/Down Arrow
+            if (hasExternalThrottleInput)
             {
-                Throttle = Mathf.Clamp(Throttle + throttleInput * throttleRate * Time.deltaTime, -0.35f, 1f);
+                Throttle = Mathf.Clamp(externalThrottleTarget, -0.35f, 1f);
+            }
+            else if (kb != null)
+            {
+                float throttleInput = 0f;
+                if (kb.wKey.isPressed || kb.upArrowKey.isPressed) throttleInput += 1f;
+                if (kb.sKey.isPressed || kb.downArrowKey.isPressed) throttleInput -= 1f;
+
+                if (Mathf.Abs(throttleInput) > 0.01f)
+                {
+                    Throttle = Mathf.Clamp(Throttle + throttleInput * throttleRate * Time.deltaTime, -0.35f, 1f);
+                }
             }
         }
 

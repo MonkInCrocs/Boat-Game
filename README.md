@@ -1,4 +1,6 @@
-# Boat Game
+# Boat Game — REGATTA
+
+![REGATTA — Offshore Racing Simulation](docs/media/cover.jpg)
 
 A 3D sailing game built in Unity (Universal Render Pipeline) featuring three playable sailboat classes imported from Blender, Gerstner-style wave buoyancy, tidal currents, dynamic wind gusts, telltales, floating obstacles, five selectable navigation courses, hull health & scoring, a dark navy-slate frosted-glass tactical HUD, Supabase global scoreboard persistence, and WebGL browser support.
 
@@ -14,14 +16,27 @@ A 3D sailing game built in Unity (Universal Render Pipeline) featuring three pla
 
 ## UI & Gameplay Screenshots
 
-### Boat Selection Menu (Slanted Cover Cards)
+### Desktop Web Version
+#### Startup Callsign Prompt (Supabase UID)
+![Startup Callsign Prompt](docs/screenshots/web_callsign.png)
+
+#### Boat Selection Menu (Slanted Cover Cards)
 ![Boat Selection UI](docs/screenshots/boat_select_ui.png)
 
-### Course Selection Menu (Tactical Radar Cards)
+#### Course Selection Menu (Tactical Radar Cards)
 ![Course Selection UI](docs/screenshots/course_select_ui.png)
 
-### Live Sailing HUD (Compass, Minimap, Health & Obstacles)
+#### Live Sailing HUD (Compass, Minimap, Health & Obstacles)
 ![Gameplay HUD](docs/screenshots/gameplay_class40_hud.png)
+
+### Mobile Browser Version (`820x1460` Portrait Safe-Area Layout)
+- **Vertical Alternating Boat Selection:** Single-column cards with alternating left/right boat renders (`J/24` left, `470` right, `CLASS40` left).
+- **2-Column Course Selection:** Five tactical radar cards arranged in a 2-column portrait grid.
+- **Pre-Race Sailing Briefing:** Visual No-Go Zone & target buoy diagram with mobile touch instructions (`START RACE >`).
+- **Mobile HUD & 3D Touch Controls:**
+  - **Bottom-Center:** 3D Spin Helm Wheel (`Boat_Wheel.fbx`) for circular touch steering.
+  - **Bottom-Left:** Graduated Vertical Speed Gauge (`100`, `50`, `0`, `R`).
+  - **Top-Center / Top-Left / Top-Right:** Safe-area-aware Hull/Score bar, Course Map radar + `CAM` button below it, and upper-right Compass & Speed HUD.
 
 ---
 
@@ -95,11 +110,15 @@ Assets/
 │   ├── SailingWater.mat
 │   ├── UIFrostedGlass.mat
 │   └── WaterPlaneMesh.asset
+├── Editor/                 # WebGLBuildExporter
 ├── Models/
+│   ├── Controls/           # Boat_Wheel.fbx, Boat_Throttle.fbx (Blender)
 │   ├── Obstacles/          # 8 Blender log & oil barrel FBXs
 │   ├── Sailboat.fbx        # Rigged J/24
 │   ├── Sailboat_470.fbx    # Rigged 470
 │   └── Sailboat_Class40.fbx# Rigged Class40
+├── Plugins/
+│   └── WebGL/              # MobileDetect.jslib
 ├── Prefabs/
 │   ├── Obstacles/          # 8 floating obstacle prefabs
 │   ├── PlayerSailboat.prefab
@@ -113,7 +132,7 @@ Assets/
 │   ├── Environment/        # WindSystem, TideCurrentSystem, WaterSimulation,
 │   │                       # SailingCourseManager, FloatingObstacle
 │   ├── Networking/         # SupabaseScoreboardClient
-│   └── UI/                 # SailingHUD
+│   └── UI/                 # SailingHUD, MobileControlWidgets
 ├── Shaders/                # URP_SailingWater.shader, UI_FrostedGlass.shader
 └── UI/BoatCards/           # Bow-POV tacking cover renders (J/24, 470, Class40)
 docs/
