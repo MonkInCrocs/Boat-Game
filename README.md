@@ -21,19 +21,28 @@ A 3D sailing game built in Unity (Universal Render Pipeline) featuring three pla
 ![Startup Callsign Prompt](docs/screenshots/web_callsign.png)
 
 #### Boat Selection Menu (Slanted Cover Cards)
-![Boat Selection UI](docs/screenshots/boat_select_ui.png)
+![Boat Selection UI](docs/screenshots/web_boat_select.png)
+
+#### Global Scoreboard (Supabase Top Runs)
+![Global Scoreboard UI](docs/screenshots/web_scoreboard.png)
 
 #### Course Selection Menu (Tactical Radar Cards)
-![Course Selection UI](docs/screenshots/course_select_ui.png)
+![Course Selection UI](docs/screenshots/web_course_select.png)
 
-#### Live Sailing HUD (Compass, Minimap, Health & Obstacles)
-![Gameplay HUD](docs/screenshots/gameplay_class40_hud.png)
+#### Pre-Race Sailing Briefing & Controls
+![Sailing Briefing UI](docs/screenshots/web_instructions.png)
+
+#### Live Sailing HUD (Class40 — Compass, Course Map, Health & Obstacles)
+![Gameplay HUD](docs/screenshots/web_hud.png)
 
 ### Mobile Browser Version (`820x1460` Portrait Safe-Area Layout)
-- **Vertical Alternating Boat Selection:** Single-column cards with alternating left/right boat renders (`J/24` left, `470` right, `CLASS40` left).
+| Vertical Alternating Boat Selection | 3D Spin Helm Wheel (`Boat_Wheel.fbx`) |
+| :---: | :---: |
+| ![Mobile Boat Selection](docs/screenshots/mobile_boat_select.jpg) | ![Mobile 3D Spin Wheel](docs/screenshots/mobile_wheel.png) |
+
 - **2-Column Course Selection:** Five tactical radar cards arranged in a 2-column portrait grid.
 - **Pre-Race Sailing Briefing:** Visual No-Go Zone & target buoy diagram with mobile touch instructions (`START RACE >`).
-- **Mobile HUD & 3D Touch Controls:**
+- **Mobile HUD & Touch Controls:**
   - **Bottom-Center:** 3D Spin Helm Wheel (`Boat_Wheel.fbx`) for circular touch steering.
   - **Bottom-Left:** Graduated Vertical Speed Gauge (`100`, `50`, `0`, `R`).
   - **Top-Center / Top-Left / Top-Right:** Safe-area-aware Hull/Score bar, Course Map radar + `CAM` button below it, and upper-right Compass & Speed HUD.
